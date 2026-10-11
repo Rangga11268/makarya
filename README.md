@@ -51,6 +51,38 @@ makarya/
 
 ---
 
+## 🔒 Arsitektur Escrow & State Machine
+
+```mermaid
+stateDiagram-v2
+    [*] --> DRAFT : UMKM buat proyek
+    DRAFT --> PENDING_PAYMENT : Mahasiswa submit proposal & disetujui
+    PENDING_PAYMENT --> IN_ESCROW : Midtrans Webhook (HMAC-SHA512 Verified)
+    
+    state IN_ESCROW {
+        [*] --> WORK_IN_PROGRESS
+        WORK_IN_PROGRESS --> SUBMITTED : Mahasiswa upload hasil
+        SUBMITTED --> REVISION : Permintaan revisi (Maks 2x)
+        REVISION --> SUBMITTED
+        SUBMITTED --> APPROVED : UMKM menyetujui
+    }
+
+    IN_ESCROW --> DISPUTED : Mediasi / Sengketa aktif
+    DISPUTED --> REFUNDED : Admin membatalkan
+    DISPUTED --> RELEASED : Admin arbitrase
+
+    APPROVED --> RELEASED : Settlement (Pessimistic Lock SELECT FOR UPDATE)
+    RELEASED --> [*] : Dana masuk ke dompet mahasiswa
+    REFUNDED --> [*] : Dana dikembalikan ke UMKM
+```
+
+### ⚖️ Engineering Trade-Offs (ADR Lite)
+* **Zero Financial Leakage (Pessimistic vs Optimistic Locking):** Menggunakan `SELECT FOR UPDATE` tingkat baris basis data saat eksekusi pelepasan dana escrow. Mencegah kondisi balapan (*race condition*) apabila webhook Midtrans mengirimkan sinyal berulang (*retry callback*) dalam interval milidetik.
+* **Webhook Idempotency:** Memverifikasi tanda tangan `HMAC-SHA512` dan mencatat `idempotency_key` pada setiap payload transaksi. Pemanggilan ulang dengan ID yang sama akan mengembalikan status transaksi yang sudah tercatat tanpa memproses pemindahan saldo kembali.
+* **Async Task Isolation:** Alur notifikasi push (Firebase FCM) dan generate faktur PDF dipisahkan ke worker latar belakang asinkron agar tidak memblokir event loop utama FastAPI (<25ms p95 latency).
+
+---
+
 ## 🔗 Quick Links
 
 - [Product Requirements Document](docs/PRD.md)
