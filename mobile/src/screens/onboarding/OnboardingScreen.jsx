@@ -8,6 +8,7 @@ import {
   StatusBar,
 } from "react-native";
 import Svg, { Defs, LinearGradient, Stop, Rect } from "react-native-svg";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../../components/ui/Button";
 import { ArrowRight } from "lucide-react-native";
 import { useResponsiveLayout } from "../../hooks/useResponsiveLayout";
@@ -22,7 +23,7 @@ const slides = [
       "Kerjakan proyek digital nyata dari UMKM lokal. Setiap hasil kerjamu terbit resmi sebagai bukti kompetensi untuk melamar kerja.",
     image: require("../../../assets/onboarding_1.jpg"),
     bgColor: "#091424",
-    accentColor: "#0F172A",
+    accentColor: "#3B82F6",
     badgeBg: "rgba(255, 255, 255, 0.12)",
     badgeBorder: "rgba(255, 255, 255, 0.22)",
     badgeText: "#F8FAFC",
@@ -48,7 +49,7 @@ const slides = [
       "Kirim proposal, lacak milestone, chat langsung dengan klien UMKM dalam satu platform terpadu.",
     image: require("../../../assets/onboarding_3.jpg"),
     bgColor: "#091424",
-    accentColor: "#0F172A",
+    accentColor: "#3B82F6",
     badgeBg: "rgba(255, 255, 255, 0.12)",
     badgeBorder: "rgba(255, 255, 255, 0.22)",
     badgeText: "#E2E8F0",
@@ -57,6 +58,7 @@ const slides = [
 
 export function OnboardingScreen({ navigation, onComplete }) {
   const { width, isTablet } = useResponsiveLayout();
+  const insets = useSafeAreaInsets();
   const [current, setCurrent] = useState(0);
   const scrollRef = useRef(null);
 
@@ -185,7 +187,7 @@ export function OnboardingScreen({ navigation, onComplete }) {
       {/* Top Skip Button */}
       {current < slides.length - 1 && (
         <TouchableOpacity
-          style={s.topSkipBtn}
+          style={[s.topSkipBtn, { top: Math.max(insets.top + 12, 48) }]}
           activeOpacity={0.7}
           onPress={goSkip}
         >
@@ -197,6 +199,7 @@ export function OnboardingScreen({ navigation, onComplete }) {
       <View
         style={[
           s.bottomBar,
+          { paddingBottom: Math.max(insets.bottom + 16, 40) },
           isTablet && { maxWidth: 580, alignSelf: "center", width: "100%" },
         ]}
       >
@@ -218,10 +221,11 @@ export function OnboardingScreen({ navigation, onComplete }) {
 
         <Button
           title={current === slides.length - 1 ? "Mulai Sekarang" : "Lanjut"}
+          variant={current === 1 ? "emerald" : "sapphire"}
           size="lg"
           iconRight={<ArrowRight size={18} color="#FFFFFF" />}
           onPress={goNext}
-          style={[s.nextBtn, { backgroundColor: slide.accentColor }]}
+          style={s.nextBtn}
         />
       </View>
     </View>

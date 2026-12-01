@@ -1,13 +1,11 @@
-import React, { useState, useId } from "react";
+import React from "react";
 import {
   TouchableOpacity,
   Text,
   StyleSheet,
   ActivityIndicator,
   View,
-  Platform,
 } from "react-native";
-import Svg, { Defs, LinearGradient, Stop, Rect } from "react-native-svg";
 import { FONTS } from "../../theme/fonts";
 
 export const PEBBLE_VARIANTS = {
@@ -112,20 +110,6 @@ export function PebbleButton({
   textStyle,
   width,
 }) {
-  const [layout, setLayout] = useState({ width: 0, height: 0 });
-
-  const onLayout = (e) => {
-    const { width: w, height: h } = e.nativeEvent.layout;
-    if (w > 0 && h > 0 && (w !== layout.width || h !== layout.height)) {
-      setLayout({ width: Math.round(w), height: Math.round(h) });
-    }
-  };
-
-  const rawId = useId ? useId() : Math.random().toString();
-  const safeId = "pb_" + String(rawId).replace(/[^a-zA-Z0-9]/g, "_");
-  const bodyId = safeId + "_b";
-  const sheenId = safeId + "_s";
-
   const config = PEBBLE_VARIANTS[variant] || PEBBLE_VARIANTS.sapphire;
   const buttonText =
     label ?? title ?? (typeof children === "string" ? children : null);
@@ -163,7 +147,6 @@ export function PebbleButton({
     <TouchableOpacity
       activeOpacity={0.82}
       onPress={onPress}
-      onLayout={onLayout}
       disabled={disabled || loading}
       style={[
         styles.base,
@@ -180,49 +163,23 @@ export function PebbleButton({
         style,
       ]}
     >
-      {/* Clipped Inner Container for Smooth Dynamic Gradient & Glossy Sheen */}
+      {/* Clipped Inner Container for Glossy Sheen (pure RN Views avoid Fabric SVG offset) */}
       <View style={styles.innerClipped} pointerEvents="none">
-        {layout.width > 0 && (
-          <Svg
-            style={StyleSheet.absoluteFillObject}
-            width={layout.width}
-            height={layout.height}
-            viewBox={`0 0 ${layout.width} ${layout.height}`}
-          >
-            <Defs>
-              <LinearGradient id={bodyId} x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0%" stopColor={config.gradTop} />
-                <Stop offset="100%" stopColor={config.gradBottom} />
-              </LinearGradient>
-              <LinearGradient id={sheenId} x1="0" y1="0" x2="0" y2="1">
-                <Stop
-                  offset="0%"
-                  stopColor="#FFFFFF"
-                  stopOpacity={config.sheenOpacity || 0.42}
-                />
-                <Stop
-                  offset="32%"
-                  stopColor="#FFFFFF"
-                  stopOpacity={
-                    Math.round((config.sheenOpacity || 0.42) * 0.45 * 100) / 100
-                  }
-                />
-                <Stop offset="70%" stopColor="#FFFFFF" stopOpacity={0.03} />
-                <Stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
-              </LinearGradient>
-            </Defs>
-            <Rect
-              width={layout.width}
-              height={layout.height}
-              fill={`url(#${bodyId})`}
-            />
-            <Rect
-              width={layout.width}
-              height={layout.height}
-              fill={`url(#${sheenId})`}
-            />
-          </Svg>
-        )}
+        <View
+          style={[
+            styles.sheenBottom,
+            { backgroundColor: config.gradBottom, opacity: 0.45 },
+          ]}
+        />
+        <View
+          style={[
+            styles.sheenTop,
+            {
+              backgroundColor: "#FFFFFF",
+              opacity: (config.sheenOpacity || 0.4) * 0.35,
+            },
+          ]}
+        />
       </View>
 
       {/* Button Content Label & Icons */}
@@ -273,6 +230,20 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     borderRadius: 999,
     overflow: "hidden",
+  },
+  sheenTop: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: "50%",
+  },
+  sheenBottom: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: "45%",
   },
   content: {
     flexDirection: "row",

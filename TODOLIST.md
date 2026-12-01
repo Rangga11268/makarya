@@ -222,13 +222,13 @@ _Fitur pengembangan bernilai tinggi untuk Mahasiswa & Klien UMKM. Backend meliba
 ### 5.1 💳 Payment Gateway QRIS & Otomasi Payout (Escrow)
 
 - **📱 Frontend (Mobile & Web)**:
-  - [ ] Modal Interaktif Pembayaran QRIS Dinamis & Virtual Account di layar Dompet.
-  - [ ] Form Penarikan Dana Fleksibel (Bank BCA/Mandiri/BRI atau E-Wallet DANA/GoPay/OVO/ShopeePay).
-  - [ ] Invoice / Bukti Resi Digital instan berstatus sukses.
+  - [x] Modal Interaktif Pembayaran QRIS Dinamis & Virtual Account di layar Dompet (`PaymentGatewayModal.jsx`, `WalletTransactionModal.jsx`).
+  - [x] Form Penarikan Dana Fleksibel (Bank BCA/Mandiri/BRI atau E-Wallet DANA/GoPay/OVO/ShopeePay).
+  - [x] Invoice / Bukti Resi Digital instan berstatus sukses (`InvoiceReceiptModal.jsx`).
 - **⚙️ Backend (Tugas Anda dengan Panduan Senior Dev)**:
-  - [ ] Cek konfigurasi `.env` backend untuk `MIDTRANS_SERVER_KEY` dan `MIDTRANS_CLIENT_KEY`.
-  - [ ] Uji endpoint `POST /wallet/withdraw` dengan input nama bank/e-wallet, nomor rekening, dan nama pemilik.
-  - [ ] Webhook URL handler `POST /wallet/webhook/midtrans` untuk auto-settlement.
+  - [ ] Verifikasi live key `.env` backend untuk `MIDTRANS_SERVER_KEY` dan `MIDTRANS_CLIENT_KEY` saat test run server.
+  - [x] Endpoint `POST /wallet/withdraw` dengan input nama bank/e-wallet, nomor rekening, dan nama pemilik (`app/routers/wallet.py`).
+  - [x] Webhook URL handler `POST /wallet/webhook/midtrans` untuk auto-settlement (`app/routers/wallet.py`).
 
 ### 5.2 💬 In-App Realtime Collaboration Chat & Unified Workroom (100% SELESAI)
 
@@ -268,26 +268,26 @@ _Fitur pengembangan bernilai tinggi untuk Mahasiswa & Klien UMKM. Backend meliba
 ### 5.3 🌟 Sistem Rating Bintang & Galeri Portofolio Publik
 
 - **📱 Frontend (Mobile & Web)**:
-  - [ ] Modal Review Bintang 1–5 saat proyek selesai (Kualitas Desain/Kode, Kecepatan, Komunikasi).
-  - [ ] Tab Portofolio Publik & Testimoni Klien di Profil Mahasiswa.
-  - [ ] Lencana _Verified Escrow Review_ pada setiap ulasan.
+  - [ ] Modal Review Bintang 1–5 saat proyek selesai (Web `RatingModal.jsx` sudah selesai; Mobile belum ada modal kirim rating).
+  - [x] Tab Portofolio Publik & Testimoni Klien di Profil Mahasiswa (`PortfolioPage.jsx`, `PortfolioScreen.jsx`, `TalentDetailPage.jsx`).
+  - [ ] Lencana _Verified Escrow Review_ pada setiap ulasan (perlu verifikasi tampilan di UI).
 - **⚙️ Backend (Tugas Anda dengan Panduan Senior Dev)**:
-  - [ ] Buat tabel `project_reviews` (project_id, mhs_id, umkm_id, rating_score, review_text).
-  - [ ] Buat endpoint `POST /ratings` (validasi status proyek `COMPLETED`).
+  - [x] Tabel `ratings` (`app/models/rating.py`: project_id, reviewer_id, reviewee_id, skor, ulasan).
+  - [x] Endpoint `POST /ratings` di `app/routers/ratings.py` (validasi status proyek `DONE`).
 
 ### 5.4 🔔 Notifikasi Real-time & WhatsApp Alerts
 
 - **📱 Frontend (Mobile & Web)**:
   - [ ] Integrasi Expo Push Notification listener di `mobile/App.jsx`.
-  - [ ] In-app toast notification saat ada aktivitas proyek baru.
+  - [x] In-app toast notification & modal notifikasi saat ada aktivitas proyek baru (`Toast.jsx`, `NotificationModal.jsx`).
 - **⚙️ Backend (Tugas Anda dengan Panduan Senior Dev)**:
-  - [ ] Dispatcher event notifikasi saat proposal disetujui, deliverable diunggah, dan honor cair.
-  - [ ] Integrasi webhook WhatsApp Gateway (Fonnte/Twilio) untuk notifikasi instan.
+  - [x] Endpoint notifikasi in-app (`GET /notifications`, `PATCH /notifications/read-all`, `PATCH /notifications/{id}/read`).
+  - [ ] Integrasi Push Notification (`firebase-admin`) & webhook WhatsApp Gateway (Fonnte/Twilio) untuk notifikasi instan.
 
-### 5.5 📄 Generator Surat Perjanjian Kerja (SPK) & Kontrak PDF
+### 5.5 📄 Generator Surat Perjanjian Kerja (SPK) & Kontrak PDF (100% SELESAI)
 
 - **📱 Frontend (Mobile & Web)**:
-  - [ ] Tombol _[ 📄 Unduh Surat Kontrak Kerja (SPK) ]_ di layar Detail Proyek & Workspace.
+  - [x] Tombol _[ 📄 Unduh Surat Kontrak Kerja (SPK) ]_ di layar Detail Proyek & Workspace (`WorkroomBriefTab.jsx`, `InvoiceReceiptModal.jsx`).
 - **⚙️ Backend (Tugas Anda dengan Panduan Senior Dev)**:
-  - [ ] Install library `reportlab` di backend (`pip install reportlab`).
-  - [ ] Buat endpoint `GET /projects/{id}/contract-pdf` untuk generate surat perjanjian resmi ber-watermark.
+  - [x] Install library `reportlab` di backend (`requirements.txt`).
+  - [x] Endpoint `GET /projects/{id}/contract-pdf` untuk generate surat perjanjian resmi (`app/services/contract_service.py` & `app/routers/projects.py`).

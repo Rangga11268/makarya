@@ -8,11 +8,11 @@ import {
   TextInput,
   StatusBar,
   Dimensions,
-  SafeAreaView,
   KeyboardAvoidingView,
   Platform,
   Image,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FONTS } from "../../theme/fonts";
 import { useAuthStore } from "../../store/authStore";
 import { useToastStore } from "../../store/toastStore";
@@ -41,6 +41,7 @@ const STATUSBAR_OFFSET =
 
 export function RegisterScreen({ route, navigation }) {
   const { width, height, authContainerStyle } = useResponsiveLayout();
+  const insets = useSafeAreaInsets();
   // Role passed from RoleSelectionScreen or default to 'MAHASISWA'
   const initialRole = route.params?.role || "MAHASISWA";
   const [role, setRole] = useState(initialRole);
@@ -213,56 +214,14 @@ export function RegisterScreen({ route, navigation }) {
         barStyle="dark-content"
       />
 
-      {/* Apple Soft Ambient Background (Fluentify / iOS style) */}
-      <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
-        <Svg width={width} height={height}>
-          <Defs>
-            <RadialGradient
-              id="registerAtmosphereTop"
-              cx="78%"
-              cy="8%"
-              rx="65%"
-              ry="35%"
-              fx="78%"
-              fy="8%"
-            >
-              <Stop offset="0%" stopColor="#DBEAFE" stopOpacity="0.75" />
-              <Stop offset="55%" stopColor="#E0E7FF" stopOpacity="0.4" />
-              <Stop offset="100%" stopColor="#F8FAFC" stopOpacity="0" />
-            </RadialGradient>
-            <RadialGradient
-              id="registerAtmosphereMid"
-              cx="15%"
-              cy="26%"
-              rx="55%"
-              ry="30%"
-              fx="15%"
-              fy="26%"
-            >
-              <Stop offset="0%" stopColor="#E0EAFF" stopOpacity="0.5" />
-              <Stop offset="60%" stopColor="#F1F5F9" stopOpacity="0.2" />
-              <Stop offset="100%" stopColor="#F8FAFC" stopOpacity="0" />
-            </RadialGradient>
-          </Defs>
-          <Rect x="0" y="0" width={width} height={height} fill="#F8FAFC" />
-          <Rect
-            x="0"
-            y="0"
-            width={width}
-            height={height}
-            fill="url(#registerAtmosphereTop)"
-          />
-          <Rect
-            x="0"
-            y="0"
-            width={width}
-            height={height}
-            fill="url(#registerAtmosphereMid)"
-          />
-        </Svg>
-      </View>
-
-      <SafeAreaView style={{ flex: 1 }}>
+      {/* Apple Soft Ambient Background (#F8FAFC from container) */}
+      <View
+        style={{
+          flex: 1,
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+        }}
+      >
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : undefined}
           style={{ flex: 1 }}
@@ -555,7 +514,7 @@ export function RegisterScreen({ route, navigation }) {
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
-      </SafeAreaView>
+      </View>
     </View>
   );
 }

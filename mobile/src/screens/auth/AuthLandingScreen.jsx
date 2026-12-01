@@ -5,10 +5,10 @@ import {
   StyleSheet,
   StatusBar,
   Dimensions,
-  SafeAreaView,
   Image,
   Platform,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, {
   Defs,
   RadialGradient,
@@ -171,6 +171,7 @@ function CampusBadgeLogo({ id, name }) {
 
 export function AuthLandingScreen({ navigation }) {
   const { authContainerStyle } = useResponsiveLayout();
+  const insets = useSafeAreaInsets();
 
   return (
     <View style={styles.container}>
@@ -180,31 +181,14 @@ export function AuthLandingScreen({ navigation }) {
         barStyle="light-content"
       />
 
-      {/* Dark Ambient Gradient (Exact Onboarding Canvas Match #091424) */}
-      <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
-        <Svg width={W} height={H}>
-          <Defs>
-            <RadialGradient
-              id="onboardGlow"
-              cx="50%"
-              cy="25%"
-              rx="75%"
-              ry="50%"
-              fx="50%"
-              fy="25%"
-            >
-              <Stop offset="0%" stopColor="#1E293B" stopOpacity="0.85" />
-              <Stop offset="45%" stopColor="#1E1B4B" stopOpacity="0.5" />
-              <Stop offset="80%" stopColor="#0F172A" stopOpacity="0.95" />
-              <Stop offset="100%" stopColor="#091424" stopOpacity="1" />
-            </RadialGradient>
-          </Defs>
-          <Rect x="0" y="0" width={W} height={H} fill="#091424" />
-          <Rect x="0" y="0" width={W} height={H} fill="url(#onboardGlow)" />
-        </Svg>
-      </View>
+      {/* Dark Ambient Canvas (#091424) */}
 
-      <SafeAreaView style={styles.safeArea}>
+      <View
+        style={[
+          styles.safeArea,
+          { paddingTop: insets.top, paddingBottom: insets.bottom },
+        ]}
+      >
         <View style={[styles.content, authContainerStyle]}>
           {/* Top Brand Logo */}
           <View style={styles.topLogoRow}>
@@ -351,7 +335,7 @@ export function AuthLandingScreen({ navigation }) {
             </Text>
           </View>
         </View>
-      </SafeAreaView>
+      </View>
     </View>
   );
 }
@@ -363,6 +347,7 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
+    zIndex: 2,
   },
   content: {
     flex: 1,

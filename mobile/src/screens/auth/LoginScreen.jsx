@@ -8,11 +8,11 @@ import {
   TextInput,
   StatusBar,
   Dimensions,
-  SafeAreaView,
   KeyboardAvoidingView,
   Platform,
   Image,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FONTS } from "../../theme/fonts";
 import { useAuthStore } from "../../store/authStore";
 import { useToastStore } from "../../store/toastStore";
@@ -29,6 +29,7 @@ const STATUSBAR_OFFSET =
 
 export function LoginScreen({ navigation }) {
   const { width, height, authContainerStyle } = useResponsiveLayout();
+  const insets = useSafeAreaInsets();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -118,56 +119,12 @@ export function LoginScreen({ navigation }) {
         barStyle="dark-content"
       />
 
-      {/* Apple Soft Ambient Background (Fluentify / iOS style) */}
-      <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
-        <Svg width={width} height={height}>
-          <Defs>
-            <RadialGradient
-              id="loginAtmosphereTop"
-              cx="78%"
-              cy="8%"
-              rx="65%"
-              ry="35%"
-              fx="78%"
-              fy="8%"
-            >
-              <Stop offset="0%" stopColor="#DBEAFE" stopOpacity="0.75" />
-              <Stop offset="55%" stopColor="#E0E7FF" stopOpacity="0.4" />
-              <Stop offset="100%" stopColor="#F8FAFC" stopOpacity="0" />
-            </RadialGradient>
-            <RadialGradient
-              id="loginAtmosphereMid"
-              cx="15%"
-              cy="26%"
-              rx="55%"
-              ry="30%"
-              fx="15%"
-              fy="26%"
-            >
-              <Stop offset="0%" stopColor="#E0EAFF" stopOpacity="0.5" />
-              <Stop offset="60%" stopColor="#F1F5F9" stopOpacity="0.2" />
-              <Stop offset="100%" stopColor="#F8FAFC" stopOpacity="0" />
-            </RadialGradient>
-          </Defs>
-          <Rect x="0" y="0" width={width} height={height} fill="#F8FAFC" />
-          <Rect
-            x="0"
-            y="0"
-            width={width}
-            height={height}
-            fill="url(#loginAtmosphereTop)"
-          />
-          <Rect
-            x="0"
-            y="0"
-            width={width}
-            height={height}
-            fill="url(#loginAtmosphereMid)"
-          />
-        </Svg>
-      </View>
-
-      <SafeAreaView style={styles.safeArea}>
+      <View
+        style={[
+          styles.safeArea,
+          { paddingTop: insets.top, paddingBottom: insets.bottom },
+        ]}
+      >
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : undefined}
           style={{ flex: 1 }}
@@ -199,16 +156,17 @@ export function LoginScreen({ navigation }) {
               )}
             </View>
 
-            {/* Header Text matching mockup */}
+            {/* Header Text */}
             <View style={styles.headerBlock}>
-              <Text style={styles.titleText}>Let's Sign in</Text>
+              <Text style={styles.titleText}>Masuk ke Akun</Text>
               <Text style={styles.subtitleText}>
-                Get started with a registered account
+                Kelola proyek, proposal, dan transaksi escrow dengan aman.
               </Text>
             </View>
 
-            {/* Form Fields */}
-            <View style={styles.formBlock}>
+            {/* Elevated Form Card */}
+            <View style={styles.formCard}>
+              <View style={styles.formBlock}>
               {/* Email Field */}
               <View style={styles.inputGroup}>
                 <Text style={styles.inputLabel}>Email</Text>
@@ -278,7 +236,7 @@ export function LoginScreen({ navigation }) {
                       <Check size={12} color="#FFFFFF" strokeWidth={3} />
                     )}
                   </View>
-                  <Text style={styles.rememberMeText}>Remember me</Text>
+                  <Text style={styles.rememberMeText}>Ingat saya</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -286,7 +244,7 @@ export function LoginScreen({ navigation }) {
                   activeOpacity={0.7}
                 >
                   <Text style={styles.forgotPasswordText}>
-                    Forgot password?
+                    Lupa password?
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -295,16 +253,16 @@ export function LoginScreen({ navigation }) {
               <PebbleButton
                 variant="midnight"
                 size="lg"
-                title={loading ? "Memproses..." : "Sign in"}
+                title={loading ? "Memproses..." : "Masuk"}
                 onPress={handleLogin}
                 loading={loading}
-                style={{ marginTop: 8 }}
+                style={{ marginTop: 6 }}
               />
 
               {/* Divider */}
               <View style={styles.dividerRow}>
                 <View style={styles.dividerLine} />
-                <Text style={styles.dividerText}>Or</Text>
+                <Text style={styles.dividerText}>Atau</Text>
                 <View style={styles.dividerLine} />
               </View>
 
@@ -313,29 +271,30 @@ export function LoginScreen({ navigation }) {
                 variant="pearl"
                 size="lg"
                 label={
-                  googleLoading ? "Menghubungkan..." : "Continue with Google"
+                  googleLoading ? "Menghubungkan..." : "Lanjutkan dengan Google"
                 }
                 icon={GoogleIcon}
                 onPress={handleGoogleLogin}
                 loading={googleLoading}
               />
             </View>
+            </View>
 
             {/* Bottom Footer Link */}
             <View style={styles.footerBlock}>
               <Text style={styles.footerText}>
-                Don't have an account?{" "}
+                Belum punya akun?{" "}
                 <Text
                   style={styles.footerLink}
                   onPress={() => navigation.navigate("RoleSelection")}
                 >
-                  Create account
+                  Daftar sekarang
                 </Text>
               </Text>
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
-      </SafeAreaView>
+      </View>
     </View>
   );
 }
@@ -343,17 +302,16 @@ export function LoginScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: "#F1F5F9",
   },
   safeArea: {
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: 24,
-    paddingTop: STATUSBAR_OFFSET,
+    paddingHorizontal: 22,
+    paddingTop: 12,
     paddingBottom: 32,
     flexGrow: 1,
-    justifyContent: "space-between",
   },
 
   // Top Bar
@@ -399,11 +357,11 @@ const styles = StyleSheet.create({
 
   // Header Block
   headerBlock: {
-    marginBottom: 24,
+    marginBottom: 20,
   },
   titleText: {
     fontFamily: FONTS.displayBold,
-    fontSize: 26,
+    fontSize: 27,
     fontWeight: "800",
     color: "#0F172A",
     letterSpacing: -0.5,
@@ -411,13 +369,28 @@ const styles = StyleSheet.create({
   },
   subtitleText: {
     fontFamily: FONTS.bodyRegular,
-    fontSize: 13,
+    fontSize: 13.5,
     color: "#64748B",
+    lineHeight: 20,
+  },
+
+  // Elevated Form Card
+  formCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 26,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    shadowColor: "#0F172A",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.05,
+    shadowRadius: 18,
+    elevation: 2,
   },
 
   // Form Fields
   formBlock: {
-    gap: 16,
+    gap: 15,
   },
   inputGroup: {
     gap: 6,
@@ -431,16 +404,12 @@ const styles = StyleSheet.create({
   inputWrapper: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 22,
+    backgroundColor: "#F8FAFC",
+    borderRadius: 18,
     borderWidth: 1.2,
     borderColor: "#E2E8F0",
-    paddingHorizontal: 16,
-    height: 54,
-    shadowColor: "#0F172A",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.02,
-    shadowRadius: 4,
+    paddingHorizontal: 14,
+    height: 52,
   },
   inputLeftIcon: {
     marginRight: 10,

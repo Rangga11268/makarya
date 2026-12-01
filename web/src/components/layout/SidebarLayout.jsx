@@ -205,7 +205,7 @@ export function SidebarLayout() {
                 <img
                   src="/logo-icon.webp"
                   alt="Makarya"
-                  className="h-7.5 w-7.5 object-contain transition-transform group-hover:scale-105"
+                  className="h-8 w-8 object-contain transition-transform group-hover:scale-105"
                 />
                 <span className="font-extrabold text-lg tracking-tight text-slate-900 group-hover:text-blue-600 transition-colors">
                   Makarya
