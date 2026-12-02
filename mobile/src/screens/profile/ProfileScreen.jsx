@@ -583,7 +583,7 @@ export function ProfileScreen({ navigation }) {
               activeOpacity={0.8}
               onPress={handlePickPhoto}
               disabled={isUploadingPhoto}
-              style={{ position: "relative" }}
+              style={{ position: "relative", marginBottom: 6 }}
             >
               <Avatar
                 src={user?.url_foto}
@@ -1471,7 +1471,7 @@ const styles = StyleSheet.create({
   },
   profileCardBody: {
     padding: 18,
-    paddingTop: 0,
+    paddingTop: 18,
     alignItems: "center",
   },
   avatarCircle: {
