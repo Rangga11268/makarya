@@ -118,25 +118,9 @@ export function AppleWalletHeroCard({
 
   return (
     <View style={styles.cardContainer}>
-      {/* Background SVG Glass Sheen */}
-      <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
-        <Svg width="100%" height="100%" preserveAspectRatio="none">
-          <Defs>
-            <LinearGradient id="titaniumBg" x1="0%" y1="0%" x2="100%" y2="100%">
-              <Stop offset="0%" stopColor="#0B1120" />
-              <Stop offset="45%" stopColor="#0F172A" />
-              <Stop offset="100%" stopColor="#1E293B" />
-            </LinearGradient>
-            <LinearGradient id="sheen" x1="0%" y1="0%" x2="100%" y2="100%">
-              <Stop offset="0%" stopColor="#38BDF8" stopOpacity="0.12" />
-              <Stop offset="60%" stopColor="#818CF8" stopOpacity="0.04" />
-              <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.0" />
-            </LinearGradient>
-          </Defs>
-          <Rect width="100%" height="100%" rx={24} fill="url(#titaniumBg)" />
-          <Rect width="100%" height="100%" rx={24} fill="url(#sheen)" />
-        </Svg>
-      </View>
+      {/* Pure RN Glass Sheen (avoids Fabric full-container Svg occlusion) */}
+      <View style={styles.cardSheenTop} pointerEvents="none" />
+      <View style={styles.cardSheenAccent} pointerEvents="none" />
 
       {/* Top Header: EMV Chip & Brand Title */}
       <View style={styles.topRow}>
@@ -229,6 +213,7 @@ export function AppleWalletHeroCard({
 
 const styles = StyleSheet.create({
   cardContainer: {
+    backgroundColor: "#0F172A",
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
@@ -240,6 +225,24 @@ const styles = StyleSheet.create({
     elevation: 4,
     marginBottom: 16,
     overflow: "hidden",
+  },
+  cardSheenTop: {
+    position: "absolute",
+    top: -60,
+    left: -40,
+    width: 240,
+    height: 180,
+    borderRadius: 120,
+    backgroundColor: "rgba(56, 189, 248, 0.1)",
+  },
+  cardSheenAccent: {
+    position: "absolute",
+    bottom: -70,
+    right: -50,
+    width: 220,
+    height: 180,
+    borderRadius: 110,
+    backgroundColor: "rgba(99, 102, 241, 0.1)",
   },
   topRow: {
     flexDirection: "row",

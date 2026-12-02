@@ -219,8 +219,9 @@ export function ProfileScreen({ navigation }) {
     user?.skills && Array.isArray(user.skills) ? user.skills : [],
   );
 
-  // Edit Profile Modal State
+  // Edit Profile & Settings Modal State
   const [editModalVisible, setEditModalVisible] = useState(false);
+  const [settingsModalVisible, setSettingsModalVisible] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [editForm, setEditForm] = useState({
     nama_lengkap: "",
@@ -970,372 +971,182 @@ export function ProfileScreen({ navigation }) {
           </View>
         )}
 
-        {/* 6. Showcase Karya & Sertifikat Terverifikasi (Mahasiswa Only) */}
-        {isMahasiswa && (
-          <View style={styles.sectionBox}>
-            <View style={styles.sectionHeaderRow}>
+        {/* 6. Profile Hub Menu (Navigasi Ringkas ke Halaman Terkait) */}
+        <View style={styles.sectionBox}>
+          <Text style={styles.sectionTitle}>Layanan & Pengaturan</Text>
+
+          {isMahasiswa && (
+            <TouchableOpacity
+              style={styles.menuRowItem}
+              activeOpacity={0.7}
+              onPress={() => navigation.navigate("Portfolio")}
+            >
+              <View style={styles.menuIconWrap}>
+                <Award size={16} color={COLORS.brandIndigo} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.menuItemTitle}>
+                  Portofolio, Sertifikat & Ulasan
+                </Text>
+                <Text style={styles.settingSubText}>
+                  {certificates.length} sertifikat • {userReviews.length} ulasan
+                  klien
+                </Text>
+              </View>
+              <ChevronRight size={15} color={COLORS.textMuted} />
+            </TouchableOpacity>
+          )}
+
+          <TouchableOpacity
+            style={styles.menuRowItem}
+            activeOpacity={0.7}
+            onPress={() => navigation.navigate("WalletTab")}
+          >
+            <View style={styles.menuIconWrap}>
+              <CreditCard size={16} color={COLORS.brandIndigo} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.menuItemTitle}>Rekening Pencairan Honor</Text>
+              <Text style={styles.settingSubText} numberOfLines={1}>
+                {user?.nomor_rekening
+                  ? `${user?.nama_bank || "Bank"} • ${user.nomor_rekening}`
+                  : "Belum diatur — kelola di Dompet atau Edit Profil"}
+              </Text>
+            </View>
+            <ChevronRight size={15} color={COLORS.textMuted} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.menuRowItem}
+            activeOpacity={0.7}
+            onPress={() => setSettingsModalVisible(true)}
+          >
+            <View style={styles.menuIconWrap}>
+              <Bell size={16} color={COLORS.brandIndigo} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.menuItemTitle}>
+                Notifikasi & Evaluasi Sistem
+              </Text>
+              <Text style={styles.settingSubText}>
+                Pengaturan alert proyek, escrow & survei SUS
+              </Text>
+            </View>
+            <ChevronRight size={15} color={COLORS.textMuted} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.menuRowItem, { borderBottomWidth: 0, paddingBottom: 2 }]}
+            activeOpacity={0.7}
+            onPress={() => navigation.navigate("Help")}
+          >
+            <View style={styles.menuIconWrap}>
+              <HelpCircle size={16} color={COLORS.brandIndigo} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.menuItemTitle}>
+                Pusat Bantuan & Ketentuan Escrow
+              </Text>
+              <Text style={styles.settingSubText}>
+                Customer support & panduan penggunaan Makarya
+              </Text>
+            </View>
+            <ChevronRight size={15} color={COLORS.textMuted} />
+          </TouchableOpacity>
+        </View>
+
+        {/* MODAL PENGATURAN & EVALUASI SISTEM */}
+        <Modal
+          visible={settingsModalVisible}
+          animationType="slide"
+          transparent
+          onRequestClose={() => setSettingsModalVisible(false)}
+        >
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: "rgba(15, 23, 42, 0.55)",
+              justifyContent: "flex-end",
+            }}
+          >
+            <View
+              style={{
+                backgroundColor: "#FFFFFF",
+                borderTopLeftRadius: 24,
+                borderTopRightRadius: 24,
+                padding: 20,
+                paddingBottom: 32,
+                gap: 14,
+              }}
+            >
               <View
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
-                  gap: 6,
-                  flex: 1,
+                  justifyContent: "space-between",
                 }}
               >
-                <Award size={16} color={COLORS.primary} />
-                <Text style={styles.sectionTitle} numberOfLines={1}>
-                  Sertifikat & Portofolio
-                </Text>
-              </View>
-              <TouchableOpacity
-                onPress={() => navigation.navigate("Portfolio")}
-                activeOpacity={0.7}
-                style={{ flexDirection: "row", alignItems: "center", gap: 2 }}
-              >
-                <Text style={styles.editInlineLink}>Hub Portofolio</Text>
-                <ChevronRight size={12} color={COLORS.brandIndigo} />
-              </TouchableOpacity>
-            </View>
-
-            {loadingCerts ? (
-              <View style={{ paddingVertical: 16, alignItems: "center" }}>
-                <ActivityIndicator size="small" color={COLORS.primary} />
-              </View>
-            ) : certificates.length === 0 ? (
-              <View style={styles.certEmptyBox}>
-                <Award size={24} color={COLORS.textSecondary} />
-                <Text style={styles.certEmptyText}>
-                  Belum ada sertifikat proyek selesai. Selesaikan proyek pertama
-                  Anda untuk mendapatkan sertifikat digital resmi.
+                <Text style={styles.sectionTitle}>
+                  Pengaturan & Evaluasi Sistem
                 </Text>
                 <TouchableOpacity
-                  onPress={() => navigation.navigate("Portfolio")}
-                  style={styles.openEmptyPortfolioBtn}
-                  activeOpacity={0.8}
+                  onPress={() => setSettingsModalVisible(false)}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <Text style={styles.openEmptyPortfolioText}>
-                    Buka Halaman Portofolio
-                  </Text>
+                  <X size={20} color="#64748B" />
                 </TouchableOpacity>
               </View>
-            ) : (
-              <View style={{ gap: 10 }}>
-                {certificates.slice(0, 3).map((cert) => (
-                  <View key={cert.id} style={styles.certItemCard}>
-                    <View style={styles.certItemHeader}>
-                      <View style={styles.certRoleTag}>
-                        <Text style={styles.certRoleTagText} numberOfLines={1}>
-                          {cert.role_name}
-                        </Text>
-                      </View>
-                      {cert.honor_amount || cert.slot_budget ? (
-                        <View style={styles.certHonorTag}>
-                          <Text
-                            style={styles.certHonorTagText}
-                            numberOfLines={1}
-                          >
-                            {formatCurrency(
-                              cert.honor_amount || cert.slot_budget,
-                            )}
-                          </Text>
-                        </View>
-                      ) : null}
-                    </View>
 
-                    <Text style={styles.certProjectTitle} numberOfLines={2}>
-                      {cert.project_title}
-                    </Text>
-                    <Text style={styles.certClientText} numberOfLines={1}>
-                      Mitra UMKM:{" "}
-                      <Text style={styles.boldText}>{cert.client_name}</Text>
-                    </Text>
-
-                    <View style={styles.certBottomRow}>
-                      <TouchableOpacity
-                        onPress={() => handleToggleCertShowcase(cert)}
-                        style={[
-                          styles.toggleShowcaseBtn,
-                          cert.is_showcase
-                            ? styles.showcaseActive
-                            : styles.showcaseInactive,
-                        ]}
-                        activeOpacity={0.8}
-                      >
-                        {cert.is_showcase ? (
-                          <>
-                            <Eye size={12} color={COLORS.success} />
-                            <Text style={styles.showcaseActiveText}>
-                              Tampil Publik
-                            </Text>
-                          </>
-                        ) : (
-                          <>
-                            <EyeOff size={12} color={COLORS.textSecondary} />
-                            <Text style={styles.showcaseInactiveText}>
-                              Disembunyikan
-                            </Text>
-                          </>
-                        )}
-                      </TouchableOpacity>
-
-                      <TouchableOpacity
-                        onPress={() => {
-                          setSelectedCert(cert);
-                          setCertModalVisible(true);
-                        }}
-                        style={styles.viewCertBtn}
-                        activeOpacity={0.8}
-                      >
-                        <Award size={12} color="#FFF" />
-                        <Text style={styles.viewCertBtnText}>
-                          Lihat Sertifikat
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                ))}
-
-                {/* Gateway CTA to Full Portfolio Screen */}
-                <TouchableOpacity
-                  style={styles.portfolioBannerCta}
-                  onPress={() => navigation.navigate("Portfolio")}
-                  activeOpacity={0.85}
-                >
-                  <View style={styles.portfolioBannerIconWrap}>
-                    <Briefcase size={16} color={COLORS.brandIndigo} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.portfolioBannerTitle}>
-                      Lihat Portofolio Digital & Ulasan Lengkap
-                    </Text>
-                    <Text style={styles.portfolioBannerSubtitle}>
-                      Kelola deliverable karya, ulasan klien & bagikan
-                      portofolio resmi
-                    </Text>
-                  </View>
-                  <ChevronRight size={16} color={COLORS.brandIndigo} />
-                </TouchableOpacity>
-              </View>
-            )}
-          </View>
-        )}
-
-        {/* 7. Rekening Pencairan Honor Terdaftar */}
-        <View style={styles.sectionBox}>
-          <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>Rekening Pencairan Honor</Text>
-            <TouchableOpacity onPress={handleOpenEditModal} activeOpacity={0.7}>
-              <Text style={styles.editInlineLink}>Ubah Rekening</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.bankAccountRow}>
-            <View style={styles.bankIconCircle}>
-              <CreditCard size={18} color={COLORS.brandIndigo} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <View style={styles.bankNameRow}>
-                <Text style={styles.bankNameText}>
-                  {user?.nama_bank || "Belum Mengatur Rekening"}
-                </Text>
-                {user?.nomor_rekening ? (
-                  <View style={styles.verifiedBankPill}>
-                    <Check size={9} color={COLORS.success} strokeWidth={3} />
-                    <Text style={styles.verifiedBankPillText}>
-                      Terverifikasi
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-              <Text style={styles.bankAccountDetail}>
-                {user?.nomor_rekening
-                  ? `${user.nomor_rekening} | ${
-                      user?.nama_pemilik_rekening ||
-                      user?.nama_lengkap ||
-                      user?.nama_usaha ||
-                      user?.nama ||
-                      "-"
-                    }`
-                  : "Tambahkan data rekening untuk kemudahan transaksi & pencairan escrow"}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* 8. Ulasan & Penilaian yang Diterima */}
-        <View style={styles.sectionBox}>
-          <View style={styles.sectionHeaderRow}>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 6,
-                flex: 1,
-              }}
-            >
-              <Star size={16} color="#F59E0B" fill="#F59E0B" />
-              <Text style={styles.sectionTitle} numberOfLines={1}>
-                Ulasan & Penilaian Diterima ({userReviews.length})
-              </Text>
-            </View>
-            <View style={styles.reviewSubHeaderTag}>
-              <Star size={11} color="#F59E0B" fill="#F59E0B" />
-              <Text style={styles.reviewSubHeaderTagText}>
-                {user?.rating_avg != null
-                  ? Number(user.rating_avg).toFixed(1)
-                  : "5.0"}
-              </Text>
-            </View>
-          </View>
-
-          {loadingReviews ? (
-            <View style={{ paddingVertical: 16, alignItems: "center" }}>
-              <ActivityIndicator size="small" color={COLORS.primary} />
-            </View>
-          ) : userReviews.length === 0 ? (
-            <View style={styles.certEmptyBox}>
-              <MessageSquare size={22} color={COLORS.textSecondary} />
-              <Text style={styles.certEmptyText}>
-                Belum ada ulasan yang diterima. Ulasan akan otomatis dicatat
-                setelah proyek selesai dikerjakan bersama mitra.
-              </Text>
-            </View>
-          ) : (
-            <View style={{ gap: 10 }}>
-              {userReviews.map((rev) => (
-                <View key={rev.id} style={styles.reviewItemCard}>
-                  <View style={styles.reviewItemHeader}>
-                    <View style={styles.reviewerInfoLeft}>
-                      <View style={styles.reviewerAvatarIcon}>
-                        {isMahasiswa ? (
-                          <Building size={14} color={COLORS.brandCyan} />
-                        ) : (
-                          <GraduationCap size={14} color={COLORS.brandIndigo} />
-                        )}
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.reviewerName} numberOfLines={1}>
-                          {rev.dari_nama || "Mitra Kemitraan"}
-                        </Text>
-                        <Text style={styles.reviewDateText}>
-                          {rev.created_at
-                            ? formatDate(rev.created_at)
-                            : "Baru saja"}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <View style={styles.reviewScorePill}>
-                      <Star size={11} color="#F59E0B" fill="#F59E0B" />
-                      <Text style={styles.reviewScorePillText}>
-                        {rev.skor ? Number(rev.skor).toFixed(1) : "5.0"}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {rev.ulasan ? (
-                    <Text style={styles.reviewCommentText}>"{rev.ulasan}"</Text>
-                  ) : null}
+              <View style={styles.settingToggleRow}>
+                <View style={styles.settingIconWrap}>
+                  <Bell size={16} color={COLORS.brandIndigo} />
                 </View>
-              ))}
-            </View>
-          )}
-        </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.settingMainText}>
+                    Notifikasi Proyek Baru
+                  </Text>
+                  <Text style={styles.settingSubText}>
+                    Info saat tawaran proyek baru sesuai keahlianmu dibuka
+                  </Text>
+                </View>
+                <Switch
+                  value={notificationsEnabled}
+                  onValueChange={setNotificationsEnabled}
+                  trackColor={{
+                    false: COLORS.borderDark,
+                    true: COLORS.brandIndigo,
+                  }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
 
-        {/* 9. Settings & Security */}
-        <View style={styles.sectionBox}>
-          <Text style={styles.sectionTitle}>Pengaturan & Notifikasi</Text>
+              <View style={styles.settingToggleRow}>
+                <View style={styles.settingIconWrap}>
+                  <ShieldCheck size={16} color={COLORS.success} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.settingMainText}>
+                    Notifikasi Saldo Escrow
+                  </Text>
+                  <Text style={styles.settingSubText}>
+                    Pemberitahuan instan saat dana dikunci & dicairkan
+                  </Text>
+                </View>
+                <Switch
+                  value={escrowAlertsEnabled}
+                  onValueChange={setEscrowAlertsEnabled}
+                  trackColor={{
+                    false: COLORS.borderDark,
+                    true: COLORS.brandIndigo,
+                  }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
 
-          <View style={styles.settingToggleRow}>
-            <View style={styles.settingIconWrap}>
-              <Bell size={16} color={COLORS.brandIndigo} />
+              <UsabilityEvaluationCard style={{ marginTop: 4 }} />
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.settingMainText}>Notifikasi Proyek Baru</Text>
-              <Text style={styles.settingSubText}>
-                Dapatkan info saat tawaran proyek baru sesuai keahlianmu dibuka
-              </Text>
-            </View>
-            <Switch
-              value={notificationsEnabled}
-              onValueChange={setNotificationsEnabled}
-              trackColor={{
-                false: COLORS.borderDark,
-                true: COLORS.brandIndigo,
-              }}
-              thumbColor="#FFFFFF"
-            />
           </View>
-
-          <View style={styles.settingToggleRow}>
-            <View style={styles.settingIconWrap}>
-              <ShieldCheck size={16} color={COLORS.success} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.settingMainText}>
-                Notifikasi Saldo Escrow
-              </Text>
-              <Text style={styles.settingSubText}>
-                Pemberitahuan instan saat dana dikunci & dicairkan
-              </Text>
-            </View>
-            <Switch
-              value={escrowAlertsEnabled}
-              onValueChange={setEscrowAlertsEnabled}
-              trackColor={{
-                false: COLORS.borderDark,
-                true: COLORS.brandIndigo,
-              }}
-              thumbColor="#FFFFFF"
-            />
-          </View>
-        </View>
-
-        {/* 8. Help Center & Support */}
-        <View style={styles.sectionBox}>
-          <Text style={styles.sectionTitle}>Pusat Bantuan & Layanan</Text>
-
-          <TouchableOpacity
-            style={styles.menuRowItem}
-            activeOpacity={0.7}
-            onPress={() => navigation.navigate("Help")}
-          >
-            <View style={styles.menuIconWrap}>
-              <Phone size={15} color={COLORS.brandIndigo} />
-            </View>
-            <Text style={styles.menuItemTitle}>
-              Hubungi Customer Support Makarya
-            </Text>
-            <ChevronRight size={14} color={COLORS.textMuted} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.menuRowItem}
-            activeOpacity={0.7}
-            onPress={() => navigation.navigate("Help")}
-          >
-            <View style={styles.menuIconWrap}>
-              <FileText size={15} color={COLORS.brandIndigo} />
-            </View>
-            <Text style={styles.menuItemTitle}>Ketentuan Rekening Escrow</Text>
-            <ChevronRight size={14} color={COLORS.textMuted} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.menuRowItem}
-            activeOpacity={0.7}
-            onPress={() => navigation.navigate("Help")}
-          >
-            <View style={styles.menuIconWrap}>
-              <HelpCircle size={15} color={COLORS.brandIndigo} />
-            </View>
-            <Text style={styles.menuItemTitle}>Panduan Penggunaan Makarya</Text>
-            <ChevronRight size={14} color={COLORS.textMuted} />
-          </TouchableOpacity>
-        </View>
-
-        {/* 9. Usability Evaluation Card */}
-        <UsabilityEvaluationCard style={{ marginBottom: 12 }} />
+        </Modal>
 
         {/* 10. Logout Button */}
         <PebbleButton
