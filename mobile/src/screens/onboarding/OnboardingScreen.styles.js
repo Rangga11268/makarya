@@ -53,18 +53,11 @@ export const styles = StyleSheet.create({
     fontSize: 12,
     color: "#F1F5F9",
   },
-  slideBadge: {
-    alignSelf: "flex-start",
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 4.5,
-    borderRadius: 6,
-    marginBottom: 14,
-  },
   slideBadgeText: {
     fontFamily: FONTS.bodyBold,
-    fontSize: 11,
+    fontSize: 12,
     letterSpacing: 0.3,
+    marginBottom: 8,
   },
   headline: {
     fontFamily: FONTS.displayBold,

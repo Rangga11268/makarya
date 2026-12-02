@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -7,10 +7,11 @@ import {
   TouchableOpacity,
   TextInput,
   StatusBar,
-  Dimensions,
   KeyboardAvoidingView,
   Platform,
   Image,
+  Animated,
+  Easing,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FONTS } from "../../theme/fonts";
@@ -27,9 +28,7 @@ import {
   GraduationCap,
   ArrowLeft,
   Check,
-  Store,
 } from "lucide-react-native";
-import Svg, { Defs, RadialGradient, Stop, Rect } from "react-native-svg";
 import { PebbleButton } from "../../components/ui/PebbleButton";
 import { SelectWithOther } from "../../components/ui/SelectWithOther";
 import { INDUSTRI_OPTIONS, KOTA_OPTIONS } from "../../constants/formOptions";
@@ -40,11 +39,48 @@ const STATUSBAR_OFFSET =
   Platform.OS === "android" ? (StatusBar.currentHeight || 28) + 14 : 14;
 
 export function RegisterScreen({ route, navigation }) {
-  const { width, height, authContainerStyle } = useResponsiveLayout();
+  const { authContainerStyle } = useResponsiveLayout();
   const insets = useSafeAreaInsets();
-  // Role passed from RoleSelectionScreen or default to 'MAHASISWA'
   const initialRole = route.params?.role || "MAHASISWA";
   const [role, setRole] = useState(initialRole);
+
+  const headerOpacity = useRef(new Animated.Value(0)).current;
+  const headerY = useRef(new Animated.Value(-12)).current;
+  const cardOpacity = useRef(new Animated.Value(0)).current;
+  const cardY = useRef(new Animated.Value(22)).current;
+
+  useEffect(() => {
+    Animated.stagger(90, [
+      Animated.parallel([
+        Animated.timing(headerOpacity, {
+          toValue: 1,
+          duration: 360,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(headerY, {
+          toValue: 0,
+          duration: 380,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.parallel([
+        Animated.timing(cardOpacity, {
+          toValue: 1,
+          duration: 420,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.spring(cardY, {
+          toValue: 0,
+          friction: 8,
+          tension: 48,
+          useNativeDriver: true,
+        }),
+      ]),
+    ]).start();
+  }, []);
 
   const [fullName, setFullName] = useState("");
   const [nim, setNim] = useState("");
@@ -211,10 +247,15 @@ export function RegisterScreen({ route, navigation }) {
       <StatusBar
         translucent
         backgroundColor="transparent"
-        barStyle="dark-content"
+        barStyle="light-content"
       />
 
-      {/* Apple Soft Ambient Background (#F8FAFC from container) */}
+      {/* Deep Midnight Navy Brand Header Backdrop */}
+      <View style={styles.heroBackdrop} pointerEvents="none">
+        <View style={styles.heroArcOuter} />
+        <View style={styles.heroArcInner} />
+      </View>
+
       <View
         style={{
           flex: 1,
@@ -230,19 +271,28 @@ export function RegisterScreen({ route, navigation }) {
             contentContainerStyle={[
               styles.scrollContent,
               authContainerStyle,
-              { paddingTop: STATUSBAR_OFFSET },
             ]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
             {/* Top Bar: Logo & Back Button */}
-            <View style={styles.topBar}>
+            <Animated.View
+              style={[
+                styles.topBar,
+                {
+                  opacity: headerOpacity,
+                  transform: [{ translateY: headerY }],
+                },
+              ]}
+            >
               <View style={styles.logoRow}>
-                <Image
-                  source={require("../../../assets/logo-icon.webp")}
-                  style={styles.logoImage}
-                  resizeMode="contain"
-                />
+                <View style={styles.logoBadge}>
+                  <Image
+                    source={require("../../../assets/logo-icon.webp")}
+                    style={styles.logoImage}
+                    resizeMode="contain"
+                  />
+                </View>
                 <Text style={styles.logoText}>Makarya</Text>
               </View>
 
@@ -251,39 +301,48 @@ export function RegisterScreen({ route, navigation }) {
                 onPress={() => navigation.goBack()}
                 activeOpacity={0.7}
               >
-                <ArrowLeft size={18} color="#0F172A" />
+                <ArrowLeft size={18} color="#FFFFFF" />
               </TouchableOpacity>
-            </View>
+            </Animated.View>
 
-            {/* Header Text matching mockup */}
-            <View style={styles.headerBlock}>
-              <View style={styles.roleBadgeRow}>
-                <View style={styles.roleBadgePill}>
-                  {role === "UMKM" ? (
-                    <Store size={13} color="#1D4ED8" />
-                  ) : (
-                    <GraduationCap size={13} color="#1D4ED8" />
-                  )}
-                  <Text style={styles.roleBadgeText}>
-                    Pendaftaran: {role === "UMKM" ? "Klien UMKM" : "Mahasiswa"}
-                  </Text>
-                </View>
-              </View>
-
-              <Text style={styles.titleText}>Create account</Text>
+            {/* Header Text (Clean, No Capsules) */}
+            <Animated.View
+              style={[
+                styles.headerBlock,
+                {
+                  opacity: headerOpacity,
+                  transform: [{ translateY: headerY }],
+                },
+              ]}
+            >
+              <Text style={styles.titleText}>
+                {role === "UMKM"
+                  ? "Daftar Akun UMKM"
+                  : "Daftar Akun Mahasiswa"}
+              </Text>
               <Text style={styles.subtitleText}>
                 {role === "UMKM"
-                  ? "Daftar sebagai Klien UMKM untuk pasang proyek bisnis"
-                  : "Daftar sebagai Mahasiswa untuk raih honor proyek"}
+                  ? "Pasang kebutuhan proyek bisnis dan rekrut talenta kampus."
+                  : "Gunakan email kampus .ac.id untuk mulai mengerjakan proyek."}
               </Text>
-            </View>
+              <View style={styles.headerAccentLine} />
+            </Animated.View>
 
-            {/* Form Fields matching mockup */}
-            <View style={styles.formBlock}>
+            {/* Elevated Form Card */}
+            <Animated.View
+              style={[
+                styles.formCard,
+                {
+                  opacity: cardOpacity,
+                  transform: [{ translateY: cardY }],
+                },
+              ]}
+            >
+              <View style={styles.formBlock}>
               {/* Full Name / Nama Usaha */}
               <View style={styles.inputGroup}>
                 <Text style={styles.inputLabel}>
-                  {role === "UMKM" ? "Nama Usaha / Klien *" : "Full name *"}
+                  {role === "UMKM" ? "Nama Usaha / Klien *" : "Nama Lengkap *"}
                 </Text>
                 <View style={styles.inputWrapper}>
                   {role === "UMKM" ? (
@@ -472,9 +531,9 @@ export function RegisterScreen({ route, navigation }) {
 
               {/* Create account button (3D Glossy Pebble) */}
               <PebbleButton
-                variant="midnight"
+                variant="sapphire"
                 size="lg"
-                title={loading ? "Mendaftarkan..." : "Create account"}
+                title={loading ? "Mendaftarkan..." : "Daftar Sekarang"}
                 onPress={handleRegister}
                 loading={loading}
                 style={{ marginTop: 8 }}
@@ -483,7 +542,7 @@ export function RegisterScreen({ route, navigation }) {
               {/* Divider */}
               <View style={styles.dividerRow}>
                 <View style={styles.dividerLine} />
-                <Text style={styles.dividerText}>Or</Text>
+                <Text style={styles.dividerText}>Atau</Text>
                 <View style={styles.dividerLine} />
               </View>
 
@@ -498,17 +557,18 @@ export function RegisterScreen({ route, navigation }) {
                 onPress={handleGoogleRegister}
                 loading={googleLoading}
               />
-            </View>
+              </View>
+            </Animated.View>
 
             {/* Bottom Footer Link */}
             <View style={styles.footerBlock}>
               <Text style={styles.footerText}>
-                Already have an account?{" "}
+                Sudah punya akun?{" "}
                 <Text
                   style={styles.footerLink}
                   onPress={() => navigation.navigate("Login")}
                 >
-                  Sign in
+                  Masuk
                 </Text>
               </Text>
             </View>
@@ -522,14 +582,46 @@ export function RegisterScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: "#F1F5F9",
+  },
+  heroBackdrop: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 270,
+    backgroundColor: "#091424",
+    borderBottomLeftRadius: 32,
+    borderBottomRightRadius: 32,
+    overflow: "hidden",
+  },
+  heroArcOuter: {
+    position: "absolute",
+    top: -65,
+    right: -45,
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    borderWidth: 1,
+    borderColor: "rgba(59, 130, 246, 0.22)",
+    backgroundColor: "rgba(37, 99, 235, 0.08)",
+  },
+  heroArcInner: {
+    position: "absolute",
+    top: -25,
+    right: -5,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    borderWidth: 1,
+    borderColor: "rgba(96, 165, 250, 0.2)",
   },
   safeArea: {
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: 24,
-    paddingTop: STATUSBAR_OFFSET,
+    paddingHorizontal: 22,
+    paddingTop: 12,
     paddingBottom: 36,
     flexGrow: 1,
   },
@@ -545,73 +637,82 @@ const styles = StyleSheet.create({
   logoRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 10,
+  },
+  logoBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 3,
   },
   logoImage: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
+    width: 26,
+    height: 26,
+    borderRadius: 6,
   },
   logoText: {
     fontFamily: FONTS.displayBold,
     fontSize: 22,
     fontWeight: "800",
-    color: "#0F172A",
+    color: "#FFFFFF",
     letterSpacing: -0.5,
   },
   backBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1.2,
-    borderColor: "#E2E8F0",
+    backgroundColor: "rgba(255, 255, 255, 0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.2)",
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#0F172A",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 1,
   },
 
   // Header Block
   headerBlock: {
-    marginBottom: 20,
-  },
-  roleBadgeRow: {
-    marginBottom: 10,
-  },
-  roleBadgePill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "#EFF6FF",
-    paddingHorizontal: 10,
-    paddingVertical: 4.5,
-    borderRadius: 6,
-    alignSelf: "flex-start",
-    borderWidth: 1.2,
-    borderColor: "#BFDBFE",
-  },
-  roleBadgeText: {
-    fontFamily: FONTS.bodyBold,
-    fontSize: 11,
-    color: "#1D4ED8",
-    fontWeight: "700",
+    marginBottom: 22,
   },
   titleText: {
     fontFamily: FONTS.displayBold,
-    fontSize: 26,
+    fontSize: 27,
     fontWeight: "800",
-    color: "#0F172A",
+    color: "#FFFFFF",
     letterSpacing: -0.5,
     marginBottom: 6,
   },
   subtitleText: {
     fontFamily: FONTS.bodyRegular,
-    fontSize: 13,
-    color: "#64748B",
+    fontSize: 13.5,
+    color: "#CBD5E1",
+    lineHeight: 20,
+  },
+  headerAccentLine: {
+    width: 36,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: "#3B82F6",
+    marginTop: 12,
+  },
+
+  // Elevated Form Card
+  formCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 26,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    shadowColor: "#0F172A",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.05,
+    shadowRadius: 18,
+    elevation: 2,
   },
 
   // Form Fields
@@ -630,16 +731,12 @@ const styles = StyleSheet.create({
   inputWrapper: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 22,
+    backgroundColor: "#F8FAFC",
+    borderRadius: 18,
     borderWidth: 1.2,
     borderColor: "#E2E8F0",
-    paddingHorizontal: 16,
-    height: 54,
-    shadowColor: "#0F172A",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.02,
-    shadowRadius: 4,
+    paddingHorizontal: 14,
+    height: 52,
   },
   inputLeftIcon: {
     marginRight: 10,

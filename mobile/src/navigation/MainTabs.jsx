@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { StyleSheet, Platform } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FONTS } from "../theme/fonts";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { HomeScreen } from "../screens/home/HomeScreen";
@@ -8,18 +9,14 @@ import { TalentListScreen } from "../screens/talents/TalentListScreen";
 import { TrackerScreen } from "../screens/tracker/TrackerScreen";
 import { WalletScreen } from "../screens/wallet/WalletScreen";
 import { ProfileScreen } from "../screens/profile/ProfileScreen";
-import { ChatListScreen } from "../screens/chat/ChatListScreen";
 import { useAuthStore } from "../store/authStore";
 import { useNotificationStore } from "../store/notificationStore";
-import { chatApi } from "../api";
-import { COLORS } from "../theme/colors";
 import {
   HomeTabIcon,
   ExploreTabIcon,
   WorkspaceTabIcon,
   WalletTabIcon,
   ProfileTabIcon,
-  ChatTabIcon,
 } from "../components/icons/TabIcons";
 
 import { useResponsiveLayout } from "../hooks/useResponsiveLayout";
@@ -29,10 +26,10 @@ const Tab = createBottomTabNavigator();
 
 export function MainTabs() {
   const { user } = useAuthStore();
-  const { fetchNotifications, notifications } = useNotificationStore();
-  const [unreadChatCount, setUnreadChatCount] = useState(0);
+  const { fetchNotifications } = useNotificationStore();
+  const insets = useSafeAreaInsets();
 
-  const { width, height, isTablet, isLandscape, isLandscapePhone } =
+  const { width, isCompact, isTablet, isLandscape, isLandscapePhone } =
     useResponsiveLayout();
 
   const isMahasiswa =
@@ -40,46 +37,30 @@ export function MainTabs() {
     (user?.email && user.email.includes(".ac.id")) ||
     user?.email === "darell@ubsi.ac.id";
 
-  // Polling ringan untuk notifikasi & badge unread chat realtime
+  // Polling ringan untuk notifikasi realtime
   useEffect(() => {
     fetchNotifications();
-    const pollUnread = async () => {
-      try {
-        const res = await chatApi.getConversations();
-        const list = Array.isArray(res?.data)
-          ? res.data
-          : Array.isArray(res)
-            ? res
-            : [];
-        const unread = list.reduce((acc, c) => acc + (c.unread_count || 0), 0);
-        setUnreadChatCount(unread);
-      } catch (_) {}
-    };
-
-    pollUnread();
     const interval = setInterval(() => {
       fetchNotifications();
-      pollUnread();
     }, 30000);
     return () => clearInterval(interval);
   }, []);
 
-  const hasUnreadChat =
-    unreadChatCount > 0 ||
-    notifications.some(
-      (n) => !n.isRead && (n.type === "SYSTEM" || n.title?.includes("Pesan")),
-    );
-
-  const tabWidth =
-    isTablet || isLandscape ? Math.min(width - 32, 600) : width - 32;
-  const tabHorizontalOffset = Math.max(16, (width - tabWidth) / 2);
+  const bottomInset = Math.max(insets?.bottom || 0, Platform.OS === "ios" ? 16 : 6);
+  const barHeight = (isLandscapePhone ? 50 : 56) + bottomInset;
+  const horizontalInset =
+    isTablet || isLandscape ? Math.max(16, (width - 600) / 2) : 0;
 
   const dynamicTabBarStyle = [
     styles.tabBar,
     {
-      left: tabHorizontalOffset,
-      right: tabHorizontalOffset,
-      ...(isLandscapePhone ? { height: 52, bottom: 6, paddingTop: 3 } : {}),
+      height: barHeight,
+      paddingBottom: bottomInset,
+      left: horizontalInset,
+      right: horizontalInset,
+      ...(isTablet || isLandscape
+        ? { borderRadius: 24, bottom: 10, borderWidth: 1 }
+        : {}),
     },
   ];
 
@@ -88,10 +69,14 @@ export function MainTabs() {
       screenOptions={{
         headerShown: false,
         tabBarShowLabel: true,
+        tabBarAllowFontScaling: false,
         tabBarStyle: dynamicTabBarStyle,
         tabBarActiveTintColor: "#2563EB",
         tabBarInactiveTintColor: "#94A3B8",
-        tabBarLabelStyle: styles.tabLabel,
+        tabBarLabelStyle: [
+          styles.tabLabel,
+          { fontSize: isCompact ? 10 : 11 },
+        ],
         tabBarItemStyle: styles.tabItem,
       }}
     >
@@ -119,24 +104,7 @@ export function MainTabs() {
         }}
       />
 
-      {/* 3. Chat & Diskusi */}
-      <Tab.Screen
-        name="ChatTab"
-        component={ChatListScreen}
-        options={{
-          tabBarLabel: "Chat",
-          tabBarIcon: ({ focused }) => (
-            <ChatTabIcon
-              focused={focused}
-              size={21}
-              hasUnread={hasUnreadChat}
-              unreadCount={unreadChatCount}
-            />
-          ),
-        }}
-      />
-
-      {/* 4. Ruang Kerja */}
+      {/* 3. Ruang Kerja */}
       <Tab.Screen
         name="TrackerTab"
         component={TrackerScreen}
@@ -148,7 +116,7 @@ export function MainTabs() {
         }}
       />
 
-      {/* 5. Dompet Escrow */}
+      {/* 4. Dompet Escrow */}
       <Tab.Screen
         name="WalletTab"
         component={WalletScreen}
@@ -160,7 +128,7 @@ export function MainTabs() {
         }}
       />
 
-      {/* 6. Profil */}
+      {/* 5. Profil */}
       <Tab.Screen
         name="ProfileTab"
         component={ProfileScreen}
@@ -178,35 +146,31 @@ export function MainTabs() {
 const styles = StyleSheet.create({
   tabBar: {
     position: "absolute",
-    bottom: Platform.OS === "ios" ? 20 : 10,
-    left: 14,
-    right: 14,
-    height: Platform.OS === "ios" ? 64 : 58,
+    bottom: 0,
+    left: 0,
+    right: 0,
     backgroundColor:
-      Platform.OS === "android" ? "#FFFFFF" : "rgba(255, 255, 255, 0.95)",
-    borderRadius: 26,
-    borderWidth: 1,
-    borderColor:
-      Platform.OS === "android"
-        ? "rgba(226, 232, 240, 0.95)"
-        : "rgba(255, 255, 255, 0.95)",
-    paddingTop: 4,
-    paddingBottom: Platform.OS === "ios" ? 6 : 4,
-    elevation: 4,
+      Platform.OS === "android" ? "#FFFFFF" : "rgba(255, 255, 255, 0.96)",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    borderTopWidth: 1,
+    borderColor: "#E2E8F0",
+    paddingTop: 6,
+    elevation: 6,
     shadowColor: "#0F172A",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.07,
-    shadowRadius: 14,
+    shadowOffset: { width: 0, height: -3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
   },
   tabItem: {
-    paddingVertical: 1,
+    paddingVertical: 2,
     alignItems: "center",
     justifyContent: "center",
   },
   tabLabel: {
-    fontFamily: FONTS.displaySemiBold,
-    fontSize: 9.5,
-    marginTop: 1,
-    letterSpacing: -0.2,
+    fontFamily: FONTS.bodyMedium,
+    fontWeight: "600",
+    marginTop: 2,
+    letterSpacing: -0.1,
   },
 });

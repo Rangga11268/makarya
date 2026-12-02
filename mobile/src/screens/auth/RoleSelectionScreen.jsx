@@ -1,40 +1,63 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   StatusBar,
-  Dimensions,
   Image,
-  Platform,
+  Animated,
+  Easing,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, {
-  Defs,
-  RadialGradient,
-  LinearGradient,
-  Stop,
-  Rect,
-  Circle,
-  Path,
-} from "react-native-svg";
 import { FONTS } from "../../theme/fonts";
-import { COLORS } from "../../theme/colors";
-import { Building2, ArrowLeft, CheckCircle2, Users } from "lucide-react-native";
+import { ArrowLeft, CheckCircle2, Users } from "lucide-react-native";
 import { ProjectBriefVectorIcon } from "../../components/icons/CategoryIcons";
 import { PebbleButton } from "../../components/ui/PebbleButton";
-
 import { useResponsiveLayout } from "../../hooks/useResponsiveLayout";
 
-const STATUSBAR_OFFSET =
-  Platform.OS === "android" ? (StatusBar.currentHeight || 28) + 14 : 14;
-
 export function RoleSelectionScreen({ navigation }) {
-  const { width, height, authContainerStyle } = useResponsiveLayout();
+  const { authContainerStyle } = useResponsiveLayout();
   const insets = useSafeAreaInsets();
-  // 'MAHASISWA' (Find a job) | 'UMKM' (Hire talent)
   const [selectedRole, setSelectedRole] = useState("MAHASISWA");
+
+  const headerOpacity = useRef(new Animated.Value(0)).current;
+  const headerY = useRef(new Animated.Value(-12)).current;
+  const bodyOpacity = useRef(new Animated.Value(0)).current;
+  const bodyY = useRef(new Animated.Value(22)).current;
+
+  useEffect(() => {
+    Animated.stagger(90, [
+      Animated.parallel([
+        Animated.timing(headerOpacity, {
+          toValue: 1,
+          duration: 360,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(headerY, {
+          toValue: 0,
+          duration: 380,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.parallel([
+        Animated.timing(bodyOpacity, {
+          toValue: 1,
+          duration: 420,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.spring(bodyY, {
+          toValue: 0,
+          friction: 8,
+          tension: 48,
+          useNativeDriver: true,
+        }),
+      ]),
+    ]).start();
+  }, []);
 
   const handleContinue = () => {
     navigation.navigate("Register", { role: selectedRole });
@@ -45,10 +68,15 @@ export function RoleSelectionScreen({ navigation }) {
       <StatusBar
         translucent
         backgroundColor="transparent"
-        barStyle="dark-content"
+        barStyle="light-content"
       />
 
-      {/* Apple Soft Ambient Background (#F8FAFC from container) */}
+      {/* Deep Midnight Navy Brand Header Backdrop */}
+      <View style={styles.heroBackdrop} pointerEvents="none">
+        <View style={styles.heroArcOuter} />
+        <View style={styles.heroArcInner} />
+      </View>
+
       <View
         style={[
           styles.safeArea,
@@ -56,139 +84,158 @@ export function RoleSelectionScreen({ navigation }) {
         ]}
       >
         <View style={[styles.content, authContainerStyle]}>
-          {/* Top Bar with Back Button & Official Logo */}
-          <View style={styles.topBar}>
+          {/* Top Bar */}
+          <Animated.View
+            style={[
+              styles.topBar,
+              {
+                opacity: headerOpacity,
+                transform: [{ translateY: headerY }],
+              },
+            ]}
+          >
+            <View style={styles.logoRow}>
+              <View style={styles.logoBadge}>
+                <Image
+                  source={require("../../../assets/logo-icon.webp")}
+                  style={styles.logoImage}
+                  resizeMode="contain"
+                />
+              </View>
+              <Text style={styles.logoText}>Makarya</Text>
+            </View>
+
             <TouchableOpacity
               style={styles.backBtn}
               onPress={() => navigation.goBack()}
               activeOpacity={0.7}
             >
-              <ArrowLeft size={20} color="#0F172A" />
+              <ArrowLeft size={18} color="#FFFFFF" />
             </TouchableOpacity>
-
-            <View style={styles.logoRow}>
-              <Image
-                source={require("../../../assets/logo-icon.webp")}
-                style={styles.logoImage}
-                resizeMode="contain"
-              />
-              <Text style={styles.logoText}>Makarya</Text>
-            </View>
-          </View>
-
-          {/* Center Graphic */}
-          <View style={styles.centerGraphicWrap}>
-            <Svg width={170} height={150} viewBox="0 0 200 200">
-              <Defs>
-                <LinearGradient
-                  id="starGlowMakarya"
-                  x1="0%"
-                  y1="0%"
-                  x2="100%"
-                  y2="100%"
-                >
-                  <Stop offset="0%" stopColor="#38BDF8" />
-                  <Stop offset="50%" stopColor="#6366F1" />
-                  <Stop offset="100%" stopColor="#0F172A" />
-                </LinearGradient>
-              </Defs>
-              <Path
-                d="M 100,15 Q 100,100 185,100 Q 100,100 100,185 Q 100,100 15,100 Q 100,100 100,15 Z"
-                fill="url(#starGlowMakarya)"
-                opacity="0.88"
-              />
-            </Svg>
-          </View>
+          </Animated.View>
 
           {/* Headline */}
-          <View style={styles.headerTextBlock}>
+          <Animated.View
+            style={[
+              styles.headerTextBlock,
+              {
+                opacity: headerOpacity,
+                transform: [{ translateY: headerY }],
+              },
+            ]}
+          >
             <Text style={styles.titleText}>Pilih Tujuan Anda</Text>
             <Text style={styles.subtitleText}>
-              Tentukan bagaimana Anda ingin berkolaborasi di ekosistem Makarya
-              untuk menampilkan peluang proyek yang paling relevan.
+              Tentukan peran Anda di ekosistem Makarya untuk pengalaman yang
+              paling relevan.
             </Text>
-          </View>
+            <View style={styles.headerAccentLine} />
+          </Animated.View>
 
-          {/* 2 Choice Cards (Side by Side) */}
-          <View style={styles.cardsRow}>
-            {/* Card 1: Find a job (Mahasiswa) */}
-            <TouchableOpacity
-              style={[
-                styles.roleCard,
-                selectedRole === "MAHASISWA" && styles.roleCardActive,
-              ]}
-              onPress={() => setSelectedRole("MAHASISWA")}
-              activeOpacity={0.85}
-            >
-              {selectedRole === "MAHASISWA" && (
-                <View style={styles.activeCheckBadge}>
-                  <CheckCircle2 size={16} color="#0F172A" />
-                </View>
-              )}
-              <View
+          {/* 2 Choice Cards (Full-Width Stacked, Balanced Layout) */}
+          <Animated.View
+            style={[
+              styles.cardsWrap,
+              {
+                opacity: bodyOpacity,
+                transform: [{ translateY: bodyY }],
+              },
+            ]}
+          >
+            <View style={styles.cardsColumn}>
+              {/* Card 1: Mahasiswa */}
+              <TouchableOpacity
                 style={[
-                  styles.cardIconBox,
-                  selectedRole === "MAHASISWA" && styles.cardIconBoxActive,
+                  styles.roleCard,
+                  selectedRole === "MAHASISWA" && styles.roleCardActive,
                 ]}
+                onPress={() => setSelectedRole("MAHASISWA")}
+                activeOpacity={0.85}
               >
-                <ProjectBriefVectorIcon
-                  size={22}
-                  color={selectedRole === "MAHASISWA" ? "#0F172A" : "#64748B"}
-                />
-              </View>
-              <Text style={styles.cardTitle}>Find a job</Text>
-              <Text style={styles.cardSub}>
-                Cari peluang pengerjaan proyek & raih honor
-              </Text>
-              <View style={styles.roleTagPill}>
-                <Text style={styles.roleTagText}>Mahasiswa</Text>
-              </View>
-            </TouchableOpacity>
-
-            {/* Card 2: Hire talent (UMKM) */}
-            <TouchableOpacity
-              style={[
-                styles.roleCard,
-                selectedRole === "UMKM" && styles.roleCardActive,
-              ]}
-              onPress={() => setSelectedRole("UMKM")}
-              activeOpacity={0.85}
-            >
-              {selectedRole === "UMKM" && (
-                <View style={styles.activeCheckBadge}>
-                  <CheckCircle2 size={16} color="#0F172A" />
+                <View style={styles.cardHeaderRow}>
+                  <View
+                    style={[
+                      styles.cardIconBox,
+                      selectedRole === "MAHASISWA" && styles.cardIconBoxActive,
+                    ]}
+                  >
+                    <ProjectBriefVectorIcon
+                      size={22}
+                      color={selectedRole === "MAHASISWA" ? "#2563EB" : "#64748B"}
+                    />
+                  </View>
+                  <View style={styles.cardTitleGroup}>
+                    <Text style={styles.cardKicker}>Mahasiswa</Text>
+                    <Text style={styles.cardTitle}>Cari Proyek</Text>
+                  </View>
+                  {selectedRole === "MAHASISWA" && (
+                    <CheckCircle2 size={20} color="#2563EB" />
+                  )}
                 </View>
-              )}
-              <View
-                style={[
-                  styles.cardIconBox,
-                  selectedRole === "UMKM" && styles.cardIconBoxActive,
-                ]}
-              >
-                <Users
-                  size={22}
-                  color={selectedRole === "UMKM" ? "#0F172A" : "#64748B"}
-                />
-              </View>
-              <Text style={styles.cardTitle}>Hire talent</Text>
-              <Text style={styles.cardSub}>
-                Pasang proyek bisnis & rekrut talenta kampus
-              </Text>
-              <View style={styles.roleTagPill}>
-                <Text style={styles.roleTagText}>Klien UMKM</Text>
-              </View>
-            </TouchableOpacity>
-          </View>
 
-          {/* Continue Button (3D Glossy Pebble) */}
-          <View style={styles.bottomBar}>
-            <PebbleButton
-              variant="midnight"
-              size="lg"
-              title="Lanjutkan"
-              onPress={handleContinue}
-            />
-          </View>
+                <Text style={styles.cardSub}>
+                  Kerjakan proyek UMKM lokal, bangun portofolio resmi, dan raih
+                  honor terjamin.
+                </Text>
+
+                <View style={styles.cardDivider} />
+                <Text style={styles.cardMeta}>
+                  Verifikasi email kampus .ac.id • Honor cair otomatis via Escrow
+                </Text>
+              </TouchableOpacity>
+
+              {/* Card 2: UMKM */}
+              <TouchableOpacity
+                style={[
+                  styles.roleCard,
+                  selectedRole === "UMKM" && styles.roleCardActive,
+                ]}
+                onPress={() => setSelectedRole("UMKM")}
+                activeOpacity={0.85}
+              >
+                <View style={styles.cardHeaderRow}>
+                  <View
+                    style={[
+                      styles.cardIconBox,
+                      selectedRole === "UMKM" && styles.cardIconBoxActive,
+                    ]}
+                  >
+                    <Users
+                      size={22}
+                      color={selectedRole === "UMKM" ? "#2563EB" : "#64748B"}
+                    />
+                  </View>
+                  <View style={styles.cardTitleGroup}>
+                    <Text style={styles.cardKicker}>Klien UMKM</Text>
+                    <Text style={styles.cardTitle}>Rekrut Talenta</Text>
+                  </View>
+                  {selectedRole === "UMKM" && (
+                    <CheckCircle2 size={20} color="#2563EB" />
+                  )}
+                </View>
+
+                <Text style={styles.cardSub}>
+                  Pasang kebutuhan proyek bisnis dan temukan mahasiswa
+                  terverifikasi.
+                </Text>
+
+                <View style={styles.cardDivider} />
+                <Text style={styles.cardMeta}>
+                  Proyek mikro maks. Rp 2 juta • Dana aman di Rekening Bersama
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Continue Button */}
+            <View style={styles.bottomBar}>
+              <PebbleButton
+                variant="sapphire"
+                size="lg"
+                title="Lanjutkan"
+                onPress={handleContinue}
+              />
+            </View>
+          </Animated.View>
         </View>
       </View>
     </View>
@@ -198,17 +245,48 @@ export function RoleSelectionScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: "#F1F5F9",
+  },
+  heroBackdrop: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 270,
+    backgroundColor: "#091424",
+    borderBottomLeftRadius: 32,
+    borderBottomRightRadius: 32,
+    overflow: "hidden",
+  },
+  heroArcOuter: {
+    position: "absolute",
+    top: -65,
+    right: -45,
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    borderWidth: 1,
+    borderColor: "rgba(59, 130, 246, 0.22)",
+    backgroundColor: "rgba(37, 99, 235, 0.08)",
+  },
+  heroArcInner: {
+    position: "absolute",
+    top: -25,
+    right: -5,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    borderWidth: 1,
+    borderColor: "rgba(96, 165, 250, 0.2)",
   },
   safeArea: {
     flex: 1,
   },
   content: {
     flex: 1,
-    paddingHorizontal: 24,
-    paddingTop: STATUSBAR_OFFSET,
+    paddingHorizontal: 22,
+    paddingTop: 12,
     paddingBottom: 28,
-    justifyContent: "space-between",
   },
 
   // Top Bar
@@ -217,162 +295,154 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     marginTop: 8,
-    marginBottom: 16,
+    marginBottom: 24,
+  },
+  logoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  logoBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  logoImage: {
+    width: 26,
+    height: 26,
+    borderRadius: 6,
+  },
+  logoText: {
+    fontFamily: FONTS.displayBold,
+    fontSize: 22,
+    fontWeight: "800",
+    color: "#FFFFFF",
+    letterSpacing: -0.5,
   },
   backBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "rgba(255, 255, 255, 0.12)",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: "rgba(255, 255, 255, 0.2)",
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#0F172A",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 4,
-    elevation: 1,
-  },
-  logoRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  logoImage: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
-  },
-  logoText: {
-    fontFamily: FONTS.displayBold,
-    fontSize: 20,
-    fontWeight: "800",
-    color: "#0F172A",
-    letterSpacing: -0.4,
-  },
-
-  centerGraphicWrap: {
-    alignItems: "center",
-    justifyContent: "center",
-    marginVertical: 4,
   },
 
   // Header Text
   headerTextBlock: {
-    marginBottom: 16,
+    marginBottom: 26,
   },
   titleText: {
     fontFamily: FONTS.displayBold,
-    fontSize: 26,
+    fontSize: 27,
     fontWeight: "800",
-    color: "#0F172A",
+    color: "#FFFFFF",
     letterSpacing: -0.5,
     marginBottom: 6,
   },
   subtitleText: {
     fontFamily: FONTS.bodyRegular,
-    fontSize: 13,
-    color: "#64748B",
-    lineHeight: 19,
+    fontSize: 13.5,
+    color: "#CBD5E1",
+    lineHeight: 20,
+  },
+  headerAccentLine: {
+    width: 36,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: "#3B82F6",
+    marginTop: 12,
   },
 
-  // Cards Row
-  cardsRow: {
-    flexDirection: "row",
+  // Cards Section
+  cardsWrap: {
+    flex: 1,
+    justifyContent: "space-between",
+  },
+  cardsColumn: {
     gap: 14,
-    marginBottom: 24,
   },
   roleCard: {
-    flex: 1,
     backgroundColor: "#FFFFFF",
     borderRadius: 24,
-    padding: 16,
-    borderWidth: 1.2,
+    padding: 18,
+    borderWidth: 1.5,
     borderColor: "#E2E8F0",
     shadowColor: "#0F172A",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.04,
-    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.05,
+    shadowRadius: 16,
     elevation: 2,
-    position: "relative",
   },
   roleCardActive: {
-    borderColor: "#0F172A",
+    borderColor: "#2563EB",
     borderWidth: 2,
     backgroundColor: "#FFFFFF",
-    shadowColor: "#0F172A",
-    shadowOpacity: 0.12,
-    shadowRadius: 14,
+    shadowColor: "#2563EB",
+    shadowOpacity: 0.14,
+    shadowRadius: 18,
+    elevation: 4,
   },
-  activeCheckBadge: {
-    position: "absolute",
-    top: 10,
-    right: 10,
+  cardHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 10,
+  },
+  cardTitleGroup: {
+    flex: 1,
   },
   cardIconBox: {
     width: 44,
     height: 44,
-    borderRadius: 14,
+    borderRadius: 13,
     backgroundColor: "#F1F5F9",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 12,
   },
   cardIconBoxActive: {
-    backgroundColor: "#EEF2FF",
+    backgroundColor: "#EFF6FF",
+  },
+  cardKicker: {
+    fontFamily: FONTS.bodyBold,
+    fontSize: 11.5,
+    fontWeight: "700",
+    color: "#2563EB",
+    marginBottom: 1,
   },
   cardTitle: {
     fontFamily: FONTS.displayBold,
-    fontSize: 15,
+    fontSize: 17,
     fontWeight: "700",
     color: "#0F172A",
-    marginBottom: 4,
   },
   cardSub: {
     fontFamily: FONTS.bodyRegular,
-    fontSize: 11,
-    color: "#64748B",
-    lineHeight: 16,
-    marginBottom: 10,
-  },
-  roleTagPill: {
-    alignSelf: "flex-start",
-    backgroundColor: "#F1F5F9",
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-    paddingHorizontal: 8,
-    paddingVertical: 2.5,
-    borderRadius: 6,
-  },
-  roleTagText: {
-    fontFamily: FONTS.bodyBold,
-    fontSize: 10,
+    fontSize: 13,
     color: "#475569",
-    fontWeight: "600",
+    lineHeight: 19,
   },
-
-  // Bottom Continue (Modern iOS/Stripe Style)
+  cardDivider: {
+    height: 1,
+    backgroundColor: "#F1F5F9",
+    marginVertical: 12,
+  },
+  cardMeta: {
+    fontFamily: FONTS.bodyMedium,
+    fontSize: 11.5,
+    color: "#64748B",
+  },
   bottomBar: {
-    marginTop: "auto",
-  },
-  continueBtn: {
-    backgroundColor: "#0F172A", // Signature Slate 900
-    height: 54,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#0F172A",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.22,
-    shadowRadius: 10,
-    elevation: 4,
-  },
-  continueBtnText: {
-    fontFamily: FONTS.bodyBold,
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#FFFFFF",
-    letterSpacing: -0.2,
+    marginTop: 20,
   },
 });

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -11,6 +11,8 @@ import {
   KeyboardAvoidingView,
   Platform,
   Image,
+  Animated,
+  Easing,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FONTS } from "../../theme/fonts";
@@ -39,6 +41,44 @@ export function LoginScreen({ navigation }) {
 
   const { login, loginWithGoogle } = useAuthStore();
   const { showToast } = useToastStore();
+
+  const headerOpacity = useRef(new Animated.Value(0)).current;
+  const headerY = useRef(new Animated.Value(-12)).current;
+  const cardOpacity = useRef(new Animated.Value(0)).current;
+  const cardY = useRef(new Animated.Value(22)).current;
+
+  useEffect(() => {
+    Animated.stagger(90, [
+      Animated.parallel([
+        Animated.timing(headerOpacity, {
+          toValue: 1,
+          duration: 360,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(headerY, {
+          toValue: 0,
+          duration: 380,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.parallel([
+        Animated.timing(cardOpacity, {
+          toValue: 1,
+          duration: 420,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.spring(cardY, {
+          toValue: 0,
+          friction: 8,
+          tension: 48,
+          useNativeDriver: true,
+        }),
+      ]),
+    ]).start();
+  }, []);
 
   const handleLogin = async () => {
     if (!email.trim() || !password.trim()) {
@@ -116,8 +156,14 @@ export function LoginScreen({ navigation }) {
       <StatusBar
         translucent
         backgroundColor="transparent"
-        barStyle="dark-content"
+        barStyle="light-content"
       />
+
+      {/* Deep Midnight Navy Brand Header Backdrop with subtle architectural arcs */}
+      <View style={styles.heroBackdrop} pointerEvents="none">
+        <View style={styles.heroArcOuter} />
+        <View style={styles.heroArcInner} />
+      </View>
 
       <View
         style={[
@@ -134,14 +180,24 @@ export function LoginScreen({ navigation }) {
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
-            {/* Top Bar with Logo & Optional Back */}
-            <View style={styles.topBar}>
+            {/* Top Bar with High-Contrast Logo Badge & Back */}
+            <Animated.View
+              style={[
+                styles.topBar,
+                {
+                  opacity: headerOpacity,
+                  transform: [{ translateY: headerY }],
+                },
+              ]}
+            >
               <View style={styles.logoRow}>
-                <Image
-                  source={require("../../../assets/logo-icon.webp")}
-                  style={styles.logoImage}
-                  resizeMode="contain"
-                />
+                <View style={styles.logoBadge}>
+                  <Image
+                    source={require("../../../assets/logo-icon.webp")}
+                    style={styles.logoImage}
+                    resizeMode="contain"
+                  />
+                </View>
                 <Text style={styles.logoText}>Makarya</Text>
               </View>
 
@@ -151,21 +207,38 @@ export function LoginScreen({ navigation }) {
                   onPress={() => navigation.goBack()}
                   activeOpacity={0.7}
                 >
-                  <ArrowLeft size={18} color="#0F172A" />
+                  <ArrowLeft size={18} color="#FFFFFF" />
                 </TouchableOpacity>
               )}
-            </View>
+            </Animated.View>
 
             {/* Header Text */}
-            <View style={styles.headerBlock}>
+            <Animated.View
+              style={[
+                styles.headerBlock,
+                {
+                  opacity: headerOpacity,
+                  transform: [{ translateY: headerY }],
+                },
+              ]}
+            >
               <Text style={styles.titleText}>Masuk ke Akun</Text>
               <Text style={styles.subtitleText}>
                 Kelola proyek, proposal, dan transaksi escrow dengan aman.
               </Text>
-            </View>
+              <View style={styles.headerAccentLine} />
+            </Animated.View>
 
             {/* Elevated Form Card */}
-            <View style={styles.formCard}>
+            <Animated.View
+              style={[
+                styles.formCard,
+                {
+                  opacity: cardOpacity,
+                  transform: [{ translateY: cardY }],
+                },
+              ]}
+            >
               <View style={styles.formBlock}>
               {/* Email Field */}
               <View style={styles.inputGroup}>
@@ -251,7 +324,7 @@ export function LoginScreen({ navigation }) {
 
               {/* Sign in Button (3D Glossy Pebble) */}
               <PebbleButton
-                variant="midnight"
+                variant="sapphire"
                 size="lg"
                 title={loading ? "Memproses..." : "Masuk"}
                 onPress={handleLogin}
@@ -278,7 +351,7 @@ export function LoginScreen({ navigation }) {
                 loading={googleLoading}
               />
             </View>
-            </View>
+            </Animated.View>
 
             {/* Bottom Footer Link */}
             <View style={styles.footerBlock}>
@@ -304,6 +377,38 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#F1F5F9",
   },
+  heroBackdrop: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 270,
+    backgroundColor: "#091424",
+    borderBottomLeftRadius: 32,
+    borderBottomRightRadius: 32,
+    overflow: "hidden",
+  },
+  heroArcOuter: {
+    position: "absolute",
+    top: -65,
+    right: -45,
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    borderWidth: 1,
+    borderColor: "rgba(59, 130, 246, 0.22)",
+    backgroundColor: "rgba(37, 99, 235, 0.08)",
+  },
+  heroArcInner: {
+    position: "absolute",
+    top: -25,
+    right: -5,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    borderWidth: 1,
+    borderColor: "rgba(96, 165, 250, 0.2)",
+  },
   safeArea: {
     flex: 1,
   },
@@ -325,53 +430,68 @@ const styles = StyleSheet.create({
   logoRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 10,
+  },
+  logoBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 3,
   },
   logoImage: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
+    width: 26,
+    height: 26,
+    borderRadius: 6,
   },
   logoText: {
     fontFamily: FONTS.displayBold,
     fontSize: 22,
     fontWeight: "800",
-    color: "#0F172A",
+    color: "#FFFFFF",
     letterSpacing: -0.5,
   },
   backBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1.2,
-    borderColor: "#E2E8F0",
+    backgroundColor: "rgba(255, 255, 255, 0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.2)",
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#0F172A",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 1,
   },
 
   // Header Block
   headerBlock: {
-    marginBottom: 20,
+    marginBottom: 22,
   },
   titleText: {
     fontFamily: FONTS.displayBold,
     fontSize: 27,
     fontWeight: "800",
-    color: "#0F172A",
+    color: "#FFFFFF",
     letterSpacing: -0.5,
     marginBottom: 6,
   },
   subtitleText: {
     fontFamily: FONTS.bodyRegular,
     fontSize: 13.5,
-    color: "#64748B",
+    color: "#CBD5E1",
     lineHeight: 20,
+  },
+  headerAccentLine: {
+    width: 36,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: "#3B82F6",
+    marginTop: 12,
   },
 
   // Elevated Form Card

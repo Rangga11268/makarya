@@ -163,19 +163,9 @@ export function OnboardingScreen({ navigation, onComplete }) {
                 },
               ]}
             >
-              <View
-                style={[
-                  s.slideBadge,
-                  {
-                    backgroundColor: sl.badgeBg,
-                    borderColor: sl.badgeBorder,
-                  },
-                ]}
-              >
-                <Text style={[s.slideBadgeText, { color: sl.badgeText }]}>
-                  {sl.badge}
-                </Text>
-              </View>
+              <Text style={[s.slideBadgeText, { color: sl.badgeText }]}>
+                {sl.badge}
+              </Text>
 
               <Text style={s.headline}>{sl.title}</Text>
               <Text style={s.sub}>{sl.subtitle}</Text>
