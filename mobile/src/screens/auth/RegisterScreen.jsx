@@ -31,6 +31,7 @@ import {
 } from "lucide-react-native";
 import { PebbleButton } from "../../components/ui/PebbleButton";
 import { AuthHeaderBackdrop } from "../../components/ui/AuthHeaderBackdrop";
+import { CardSurfaceBackdrop } from "../../components/ui/CardSurfaceBackdrop";
 import { SelectWithOther } from "../../components/ui/SelectWithOther";
 import { INDUSTRI_OPTIONS, KOTA_OPTIONS } from "../../constants/formOptions";
 import { GoogleIcon } from "../../components/icons/GoogleIcon";
@@ -51,32 +52,33 @@ export function RegisterScreen({ route, navigation }) {
   const cardY = useRef(new Animated.Value(22)).current;
 
   useEffect(() => {
-    Animated.stagger(90, [
+    const entranceEase = Easing.bezier(0.16, 1, 0.3, 1);
+    Animated.stagger(60, [
       Animated.parallel([
         Animated.timing(headerOpacity, {
           toValue: 1,
-          duration: 360,
-          easing: Easing.out(Easing.cubic),
+          duration: 240,
+          easing: entranceEase,
           useNativeDriver: true,
         }),
         Animated.timing(headerY, {
           toValue: 0,
-          duration: 380,
-          easing: Easing.out(Easing.cubic),
+          duration: 240,
+          easing: entranceEase,
           useNativeDriver: true,
         }),
       ]),
       Animated.parallel([
         Animated.timing(cardOpacity, {
           toValue: 1,
-          duration: 420,
-          easing: Easing.out(Easing.cubic),
+          duration: 260,
+          easing: entranceEase,
           useNativeDriver: true,
         }),
         Animated.spring(cardY, {
           toValue: 0,
-          friction: 8,
-          tension: 48,
+          friction: 9,
+          tension: 65,
           useNativeDriver: true,
         }),
       ]),
@@ -335,6 +337,7 @@ export function RegisterScreen({ route, navigation }) {
                 },
               ]}
             >
+              <CardSurfaceBackdrop />
               <View style={styles.formBlock}>
               {/* Full Name / Nama Usaha */}
               <View style={styles.inputGroup}>
@@ -671,6 +674,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderRadius: 26,
     padding: 20,
+    overflow: "hidden",
     borderWidth: 1,
     borderColor: "#E2E8F0",
     shadowColor: "#0F172A",

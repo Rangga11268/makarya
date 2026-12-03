@@ -8,16 +8,40 @@ import Svg, {
   Polygon,
   Circle,
   Line,
+  Rect,
 } from "react-native-svg";
 
 /**
  * AuthHeaderBackdrop
- * Shared Midnight Navy (#091424) header canvas with a transparent-background
- * geometric SVG facet & wireframe motif (no opaque full-screen Rect).
+ * Shared Midnight Navy -> Deep Sapphire gradient header canvas with a
+ * geometric SVG facet & wireframe motif.
  */
 export function AuthHeaderBackdrop() {
   return (
     <View style={styles.heroBackdrop} pointerEvents="none">
+      <Svg
+        style={StyleSheet.absoluteFill}
+        width="100%"
+        height="100%"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+      >
+        <Defs>
+          <LinearGradient
+            id="ahCanvasGrad"
+            x1="0"
+            y1="0"
+            x2="100"
+            y2="100"
+            gradientUnits="userSpaceOnUse"
+          >
+            <Stop offset="0%" stopColor="#07101E" />
+            <Stop offset="55%" stopColor="#0D1E3A" />
+            <Stop offset="100%" stopColor="#162F56" />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100" height="100" fill="url(#ahCanvasGrad)" />
+      </Svg>
       <View style={styles.svgCornerWrap}>
         <Svg width={240} height={240} viewBox="0 0 240 240" fill="none">
           <Defs>

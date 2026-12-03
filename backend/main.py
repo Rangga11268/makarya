@@ -46,6 +46,8 @@ async def lifespan(app: FastAPI):
             conn.execute(text("ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS reply_to_id UUID;"))
             conn.execute(text("ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS reply_to_meta TEXT;"))
             conn.execute(text("ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE;"))
+            conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS otp_code VARCHAR(10);"))
+            conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS otp_expires_at TIMESTAMP WITH TIME ZONE;"))
     except Exception as e:
         print(f"[STARTUP] Gagal create_all / alter metadata: {e}")
 

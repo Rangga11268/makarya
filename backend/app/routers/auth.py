@@ -1,9 +1,13 @@
 import json
 import re
+import secrets
+from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy import func
 from sqlalchemy.orm import Session
+from app.core.config import settings
 from app.core.database import get_db
+from app.services.email_service import send_otp_email
 from app.core.security import (
     hash_password,
     verify_password,
@@ -37,6 +41,36 @@ from app.schemas.auth import (
 )
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+def _issue_otp(user: User, db: Session, purpose: str = "verifikasi") -> str:
+    """Generate 6-digit random OTP with expiry, save to DB, and send via email/dev log."""
+    code = f"{secrets.randbelow(900000) + 100000}"
+    user.otp_code = code
+    user.otp_expires_at = datetime.now(timezone.utc) + timedelta(minutes=settings.OTP_EXPIRE_MINUTES)
+    db.commit()
+    db.refresh(user)
+    send_otp_email(user.email, code, purpose=purpose)
+    return code
+
+
+def _is_otp_valid(user: User, otp_code: str) -> bool:
+    """Validate stored OTP code and expiration timestamp."""
+    if not user.otp_code or not user.otp_expires_at:
+        return False
+    expires_at = user.otp_expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if datetime.now(timezone.utc) > expires_at:
+        return False
+    return secrets.compare_digest(user.otp_code.strip(), (otp_code or "").strip())
+
+
+def _dev_otp_preview(code: str) -> dict:
+    """Only expose otp_preview in development when SMTP is not configured."""
+    if settings.APP_ENV == "development" and not settings.SMTP_USER:
+        return {"otp_preview": code}
+    return {}
 
 @router.post("/register/umkm", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 @limiter.limit("5/minute")
@@ -73,6 +107,7 @@ def register_umkm(request: Request,body: RegisterUmkmRequest, db: Session = Depe
 
     db.commit()
     db.refresh(new_user)
+    _issue_otp(new_user, db, purpose="verifikasi")
 
     # Generate token JWT
     access_token = create_access_token(subject=new_user.id, role=new_user.role.value)
@@ -126,6 +161,7 @@ def register_mahasiswa(request: Request, body: RegisterMhsRequest, db: Session =
 
     db.commit()
     db.refresh(new_user)
+    _issue_otp(new_user, db, purpose="verifikasi")
 
     # Generate token JWT
     access_token = create_access_token(subject=new_user.id, role=new_user.role.value)
@@ -156,6 +192,22 @@ def login(request: Request, body: LoginRequest, db: Session = Depends(get_db)):
             detail="Akun sedang di nonaktifkan.",
         )
 
+    if not user.is_verified:
+        if not user.otp_code or not user.otp_expires_at or (
+            user.otp_expires_at.replace(tzinfo=timezone.utc)
+            if user.otp_expires_at.tzinfo is None
+            else user.otp_expires_at
+        ) <= datetime.now(timezone.utc):
+            _issue_otp(user, db, purpose="verifikasi")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "EMAIL_NOT_VERIFIED",
+                "email": user.email,
+                "message": "Akun belum diverifikasi. Silakan masukkan kode OTP yang dikirim ke email Anda.",
+            },
+        )
+
     # Generate token JWT
     access_token = create_access_token(subject=user.id, role=user.role.value)
     refresh_token = create_refresh_token(subject=user.id)
@@ -179,7 +231,7 @@ def login(request: Request, body: LoginRequest, db: Session = Depends(get_db)):
         user_id=user.id,
         email=user.email,
         role=user.role,
-        is_verified=user.is_active,
+        is_verified=user.is_verified,
         nama=nama,
         url_foto=url_foto,
     )
@@ -494,14 +546,15 @@ def verify_otp(body: VerifyOtpRequest, db: Session = Depends(get_db)):
             detail="Email tidak terdaftar.",
         )
 
-    # Validasi kode OTP (menerima 123456 sebagai kode default dev atau sembarang 6-digit)
-    if body.otp_code not in ["123456", "888888", "999999"] and len(body.otp_code) != 6:
+    if not _is_otp_valid(user, body.otp_code):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Kode verifikasi OTP tidak valid.",
+            detail="Kode verifikasi OTP tidak valid atau telah kedaluwarsa.",
         )
 
     user.is_verified = True
+    user.otp_code = None
+    user.otp_expires_at = None
     db.commit()
     db.refresh(user)
 
@@ -527,9 +580,10 @@ def resend_otp(body: ResendOtpRequest, db: Session = Depends(get_db)):
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Email tidak terdaftar.",
         )
+    code = _issue_otp(user, db, purpose="verifikasi")
     return {
-        "message": "Kode verifikasi baru berhasil dikirimkan ke email/nomor Anda.",
-        "otp_preview": "123456",
+        "message": "Kode verifikasi baru berhasil dikirimkan ke email Anda.",
+        **_dev_otp_preview(code),
     }
 
 
@@ -542,9 +596,10 @@ def forgot_password(body: ForgotPasswordRequest, db: Session = Depends(get_db)):
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Akun dengan email tersebut tidak ditemukan.",
         )
+    code = _issue_otp(user, db, purpose="reset kata sandi")
     return {
         "message": "Kode OTP reset password telah dikirim ke email Anda.",
-        "otp_preview": "123456",
+        **_dev_otp_preview(code),
     }
 
 
@@ -558,13 +613,15 @@ def reset_password(body: ResetPasswordRequest, db: Session = Depends(get_db)):
             detail="Akun tidak ditemukan.",
         )
 
-    if body.otp_code not in ["123456", "888888", "999999"] and len(body.otp_code) != 6:
+    if not _is_otp_valid(user, body.otp_code):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Kode OTP reset tidak valid.",
+            detail="Kode OTP reset tidak valid atau telah kedaluwarsa.",
         )
 
     user.password_hash = hash_password(body.new_password)
+    user.otp_code = None
+    user.otp_expires_at = None
     db.commit()
     return {"message": "Kata sandi berhasil diperbarui. Silakan login kembali."}
 

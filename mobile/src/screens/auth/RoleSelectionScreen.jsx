@@ -15,6 +15,7 @@ import { ArrowLeft, CheckCircle2, Users } from "lucide-react-native";
 import { ProjectBriefVectorIcon } from "../../components/icons/CategoryIcons";
 import { PebbleButton } from "../../components/ui/PebbleButton";
 import { AuthHeaderBackdrop } from "../../components/ui/AuthHeaderBackdrop";
+import { CardSurfaceBackdrop } from "../../components/ui/CardSurfaceBackdrop";
 import { useResponsiveLayout } from "../../hooks/useResponsiveLayout";
 
 export function RoleSelectionScreen({ navigation }) {
@@ -28,32 +29,33 @@ export function RoleSelectionScreen({ navigation }) {
   const bodyY = useRef(new Animated.Value(22)).current;
 
   useEffect(() => {
-    Animated.stagger(90, [
+    const entranceEase = Easing.bezier(0.16, 1, 0.3, 1);
+    Animated.stagger(60, [
       Animated.parallel([
         Animated.timing(headerOpacity, {
           toValue: 1,
-          duration: 360,
-          easing: Easing.out(Easing.cubic),
+          duration: 240,
+          easing: entranceEase,
           useNativeDriver: true,
         }),
         Animated.timing(headerY, {
           toValue: 0,
-          duration: 380,
-          easing: Easing.out(Easing.cubic),
+          duration: 240,
+          easing: entranceEase,
           useNativeDriver: true,
         }),
       ]),
       Animated.parallel([
         Animated.timing(bodyOpacity, {
           toValue: 1,
-          duration: 420,
-          easing: Easing.out(Easing.cubic),
+          duration: 260,
+          easing: entranceEase,
           useNativeDriver: true,
         }),
         Animated.spring(bodyY, {
           toValue: 0,
-          friction: 8,
-          tension: 48,
+          friction: 9,
+          tension: 65,
           useNativeDriver: true,
         }),
       ]),
@@ -148,7 +150,12 @@ export function RoleSelectionScreen({ navigation }) {
                 ]}
                 onPress={() => setSelectedRole("MAHASISWA")}
                 activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityState={{ selected: selectedRole === "MAHASISWA" }}
               >
+                <CardSurfaceBackdrop
+                  variant={selectedRole === "MAHASISWA" ? "active" : "default"}
+                />
                 <View style={styles.cardHeaderRow}>
                   <View
                     style={[
@@ -189,7 +196,12 @@ export function RoleSelectionScreen({ navigation }) {
                 ]}
                 onPress={() => setSelectedRole("UMKM")}
                 activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityState={{ selected: selectedRole === "UMKM" }}
               >
+                <CardSurfaceBackdrop
+                  variant={selectedRole === "UMKM" ? "active" : "default"}
+                />
                 <View style={styles.cardHeaderRow}>
                   <View
                     style={[
@@ -341,6 +353,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderRadius: 24,
     padding: 18,
+    overflow: "hidden",
     borderWidth: 1.5,
     borderColor: "#E2E8F0",
     shadowColor: "#0F172A",

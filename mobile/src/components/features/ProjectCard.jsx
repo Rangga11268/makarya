@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 import {
   View,
   Text,
@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   Platform,
 } from "react-native";
+import Svg, { Defs, LinearGradient, Stop, Rect, Polygon } from "react-native-svg";
 import { COLORS } from "../../theme/colors";
 import { FONTS } from "../../theme/fonts";
 import { formatCurrency } from "../../utils/formatCurrency";
@@ -15,9 +16,10 @@ import {
   Users,
   CheckCircle2,
   ShieldCheck,
-  Sparkles,
+  ArrowRight,
 } from "lucide-react-native";
 import { Avatar } from "../ui/Avatar";
+import { CardSurfaceBackdrop } from "../ui/CardSurfaceBackdrop";
 
 const getCategoryConfig = (cat) => {
   switch (cat) {
@@ -102,6 +104,7 @@ const getRemainingDaysInfo = (deadlineStr) => {
 };
 
 export function ProjectCard({ project, onPress }) {
+  const uid = useId().replace(/:/g, "");
   const isExpired =
     Boolean(
       project.deadline &&
@@ -146,14 +149,59 @@ export function ProjectCard({ project, onPress }) {
   const displaySkills = rawSkills.slice(0, 2);
   const remainingSkillsCount = rawSkills.length > 2 ? rawSkills.length - 2 : 0;
 
+  const scopeLabel = isTeam
+    ? slotsCount > 1
+      ? `Tim (${slotsCount} Slot)`
+      : "Kolaborasi Tim"
+    : "Individu";
+
+  const skillNames = displaySkills.map((skill) =>
+    typeof skill === "string" ? skill : skill.name || skill.nama
+  );
+
   return (
     <TouchableOpacity
       activeOpacity={0.88}
       onPress={onPress}
+      accessibilityRole="button"
       style={[styles.cardContainer, isExpired && styles.cardExpired]}
     >
-      {/* 1. Header: Client Identity + Category Badge */}
-      <View style={styles.headerRow}>
+      <CardSurfaceBackdrop />
+      <View
+        style={[styles.leftAccentBar, { backgroundColor: catConfig.accent }]}
+      />
+
+      {/* 1. Full-Bleed Tinted Header Band with Category Gradient & Micro Motif */}
+      <View style={styles.headerBand}>
+        <Svg
+          style={StyleSheet.absoluteFill}
+          width="100%"
+          height="100%"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          pointerEvents="none"
+        >
+          <Defs>
+            <LinearGradient
+              id={`pcHdr-${uid}`}
+              x1="0"
+              y1="0"
+              x2="100"
+              y2="100"
+              gradientUnits="userSpaceOnUse"
+            >
+              <Stop offset="0%" stopColor="#F8FAFC" />
+              <Stop offset="100%" stopColor={catConfig.bg} />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100" height="100" fill={`url(#pcHdr-${uid})`} />
+          <Polygon
+            points="72,0 100,0 100,100 84,100"
+            fill={catConfig.accent}
+            fillOpacity="0.09"
+          />
+        </Svg>
+
         <View style={styles.clientGroup}>
           <View style={styles.avatarWrapper}>
             <Avatar
@@ -179,110 +227,76 @@ export function ProjectCard({ project, onPress }) {
               />
             </View>
             <Text style={styles.clientSubMeta} numberOfLines={1}>
-              {clientCity} • Mitra Terverifikasi UMKM
+              {clientCity} · Mitra Terverifikasi
             </Text>
           </View>
         </View>
 
-        {/* Category Pill */}
-        <View
-          style={[
-            styles.categoryPill,
-            { backgroundColor: catConfig.bg, borderColor: catConfig.border },
-          ]}
-        >
-          <Text style={[styles.categoryPillText, { color: catConfig.text }]}>
-            {catConfig.label}
-          </Text>
-        </View>
-      </View>
-
-      {/* 2. Body: Project Title & Excerpt */}
-      <View style={styles.bodySection}>
-        <Text style={styles.projectTitle} numberOfLines={2}>
-          {project.judul}
+        <Text style={[styles.categoryLabelText, { color: catConfig.text }]}>
+          {catConfig.label}
         </Text>
-        {rawDesc ? (
-          <Text style={styles.descriptionSnippet} numberOfLines={2}>
-            {rawDesc}
-          </Text>
-        ) : null}
       </View>
 
-      {/* 3. Skill & Scope Chips */}
-      <View style={styles.chipsRow}>
-        <View style={styles.metaChip}>
-          <Text style={styles.metaChipText}>
-            {isTeam
-              ? slotsCount > 1
-                ? `Tim (${slotsCount} Slot)`
-                : "Kolaborasi Tim"
-              : "Individu"}
+      {/* 2. Fixed-Height Card Content Body */}
+      <View style={styles.cardBody}>
+        <View style={styles.textContentBlock}>
+          <Text style={styles.projectTitle} numberOfLines={2}>
+            {project.judul}
           </Text>
-        </View>
-
-        {displaySkills.map((skill, index) => (
-          <View key={index} style={styles.skillChip}>
-            <Text style={styles.skillChipText} numberOfLines={1}>
-              {typeof skill === "string" ? skill : skill.name || skill.nama}
+          {rawDesc ? (
+            <Text style={styles.descriptionSnippet} numberOfLines={2}>
+              {rawDesc}
             </Text>
-          </View>
-        ))}
-
-        {remainingSkillsCount > 0 && (
-          <View style={styles.moreSkillChip}>
-            <Text style={styles.moreSkillChipText}>+{remainingSkillsCount}</Text>
-          </View>
-        )}
-      </View>
-
-      {/* 4. Bento Sub-Container Footer (Signature High-Craft Modular Layout) */}
-      <View style={styles.bentoFooter}>
-        {/* Left Bento Column: Financial Clarity & 100% Escrow Guarantee */}
-        <View style={styles.bentoLeftCol}>
-          <Text style={styles.budgetAmount}>
-            {formatCurrency(project.budget_max)}
+          ) : null}
+          <Text style={styles.inlineMetaLine} numberOfLines={1}>
+            {scopeLabel}
+            {skillNames.length > 0 ? `  ·  ${skillNames.join("  ·  ")}` : ""}
+            {remainingSkillsCount > 0 ? ` (+${remainingSkillsCount})` : ""}
           </Text>
-          <View style={styles.escrowRow}>
-            <ShieldCheck size={11.5} color="#059669" strokeWidth={2.4} />
-            <Text style={styles.escrowText}>Pagu • 0% Potongan</Text>
-          </View>
         </View>
 
-        {/* Right Bento Column: Deadline Urgency & Applicant Tally */}
-        <View style={styles.bentoRightCol}>
-          {deadlineInfo && (
-            <View
-              style={[
-                styles.deadlineBadge,
-                deadlineInfo.isUrgent
-                  ? styles.deadlineBadgeUrgent
-                  : styles.deadlineBadgeNormal,
-              ]}
-            >
-              <Clock
-                size={11}
-                color={deadlineInfo.isUrgent ? "#DC2626" : "#64748B"}
-                strokeWidth={2.2}
-              />
-              <Text
-                style={[
-                  styles.deadlineBadgeText,
-                  deadlineInfo.isUrgent
-                    ? styles.deadlineTextUrgent
-                    : styles.deadlineTextNormal,
-                ]}
-              >
-                {deadlineInfo.text}
+        {/* 3. Footer pinned at bottom */}
+        <View style={styles.footerRow}>
+          <View style={styles.footerLeftCol}>
+            <Text style={styles.budgetAmount}>
+              {formatCurrency(project.budget_max)}
+            </Text>
+            <View style={styles.escrowRow}>
+              <ShieldCheck size={12} color="#059669" strokeWidth={2.3} />
+              <Text style={styles.escrowText}>Pagu · 0% Potongan</Text>
+            </View>
+          </View>
+
+          <View style={styles.footerRightCol}>
+            {deadlineInfo && (
+              <View style={styles.inlineStat}>
+                <Clock
+                  size={12}
+                  color={deadlineInfo.isUrgent ? "#DC2626" : "#64748B"}
+                  strokeWidth={2.1}
+                />
+                <Text
+                  style={[
+                    styles.inlineStatText,
+                    deadlineInfo.isUrgent && styles.inlineStatUrgent,
+                  ]}
+                >
+                  {deadlineInfo.text}
+                </Text>
+              </View>
+            )}
+
+            <View style={styles.inlineStat}>
+              <Users size={12} color="#64748B" strokeWidth={2} />
+              <Text style={styles.inlineStatText}>
+                {project.total_pelamar || 0}
               </Text>
             </View>
-          )}
 
-          <View style={styles.applicantBadge}>
-            <Users size={11.5} color="#64748B" strokeWidth={2} />
-            <Text style={styles.applicantText}>
-              {project.total_pelamar || 0} pelamar
-            </Text>
+            <View style={styles.detailAction}>
+              <Text style={styles.detailActionText}>Detail</Text>
+              <ArrowRight size={12} color="#2563EB" strokeWidth={2.3} />
+            </View>
           </View>
         </View>
       </View>
@@ -293,27 +307,41 @@ export function ProjectCard({ project, onPress }) {
 const styles = StyleSheet.create({
   cardContainer: {
     backgroundColor: "#FFFFFF",
+    height: 248,
     borderRadius: 20,
-    padding: 15,
     marginBottom: 12,
+    overflow: "hidden",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: "#DCE4F0",
     shadowColor: "#0F172A",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: Platform.OS === "android" ? 1.5 : 2,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: Platform.OS === "android" ? 2 : 3,
+  },
+  leftAccentBar: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: 0,
+    width: 4,
+    zIndex: 2,
   },
   cardExpired: {
     opacity: 0.6,
   },
 
-  // 1. Header Row
-  headerRow: {
+  // 1. Full-Bleed Tinted Header Band
+  headerBand: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 10,
+    paddingLeft: 18,
+    paddingRight: 15,
+    paddingVertical: 11,
+    backgroundColor: "#F3F7FD",
+    borderBottomWidth: 1,
+    borderBottomColor: "#E5ECF6",
   },
   clientGroup: {
     flexDirection: "row",
@@ -352,170 +380,111 @@ const styles = StyleSheet.create({
     color: "#64748B",
     marginTop: 1,
   },
-  categoryPill: {
-    paddingHorizontal: 8,
-    paddingVertical: 3.5,
-    borderRadius: 7,
-    borderWidth: 1,
-  },
-  categoryPillText: {
+  categoryLabelText: {
     fontFamily: FONTS.bodyBold,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "700",
   },
 
   // 2. Body Section
-  bodySection: {
-    marginBottom: 10,
+  cardBody: {
+    flex: 1,
+    justifyContent: "space-between",
+    paddingLeft: 18,
+    paddingRight: 15,
+    paddingTop: 11,
+    paddingBottom: 13,
+  },
+  textContentBlock: {
+    flexShrink: 1,
   },
   projectTitle: {
     fontFamily: FONTS.headingBold,
-    fontSize: 15,
+    fontSize: 15.5,
     fontWeight: "700",
     color: "#0F172A",
-    lineHeight: 20.5,
+    lineHeight: 21,
     letterSpacing: -0.2,
     marginBottom: 4,
   },
   descriptionSnippet: {
     fontFamily: FONTS.bodyRegular,
-    fontSize: 12,
+    fontSize: 12.5,
     color: "#475569",
-    lineHeight: 17.5,
+    lineHeight: 18,
   },
-
-  // 3. Chips Row
-  chipsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: 5.5,
-    marginBottom: 12,
-  },
-  metaChip: {
-    backgroundColor: "#F1F5F9",
-    paddingHorizontal: 7.5,
-    paddingVertical: 3,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-  },
-  metaChipText: {
+  inlineMetaLine: {
     fontFamily: FONTS.bodyMedium,
-    fontSize: 10.5,
-    color: "#334155",
+    fontSize: 11.5,
     fontWeight: "600",
-  },
-  skillChip: {
-    backgroundColor: "#F8FAFC",
-    paddingHorizontal: 7.5,
-    paddingVertical: 3,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-  },
-  skillChipText: {
-    fontFamily: FONTS.bodyRegular,
-    fontSize: 10.5,
-    color: "#475569",
-    fontWeight: "500",
-  },
-  moreSkillChip: {
-    backgroundColor: "#F1F5F9",
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  moreSkillChipText: {
-    fontFamily: FONTS.bodyBold,
-    fontSize: 10,
     color: "#64748B",
-    fontWeight: "700",
+    marginTop: 8,
   },
 
-  // 4. Bento Sub-Container Footer
-  bentoFooter: {
+  // 3. Hairline Footer (no nested box, no pill badges)
+  footerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
-    backgroundColor: "#F8FAFC",
-    borderRadius: 13,
-    paddingHorizontal: 12,
-    paddingVertical: 9.5,
-    borderWidth: 1,
-    borderColor: "#F1F5F9",
+    alignItems: "flex-end",
+    marginTop: 12,
+    paddingTop: 11,
+    borderTopWidth: 1,
+    borderTopColor: "#E5ECF6",
   },
-  bentoLeftCol: {
+  footerLeftCol: {
     justifyContent: "center",
   },
   budgetAmount: {
     fontFamily: FONTS.displayBold,
-    fontSize: 15.5,
+    fontSize: 16,
     fontWeight: "800",
     color: "#0F172A",
     letterSpacing: -0.3,
+    fontVariant: ["tabular-nums"],
   },
   escrowRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 3.5,
-    marginTop: 1.5,
+    gap: 4,
+    marginTop: 2,
   },
   escrowText: {
     fontFamily: FONTS.bodyMedium,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "600",
     color: "#059669",
   },
-  bentoRightCol: {
+  footerRightCol: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 7,
+    gap: 12,
+    paddingBottom: 2,
   },
-  deadlineBadge: {
+  inlineStat: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 3.5,
-    paddingHorizontal: 6.5,
-    paddingVertical: 3,
-    borderRadius: 6,
-    borderWidth: 1,
+    gap: 4,
   },
-  deadlineBadgeNormal: {
-    backgroundColor: "#FFFFFF",
-    borderColor: "#E2E8F0",
-  },
-  deadlineBadgeUrgent: {
-    backgroundColor: "#FEF2F2",
-    borderColor: "#FECACA",
-  },
-  deadlineBadgeText: {
+  inlineStatText: {
     fontFamily: FONTS.bodyMedium,
-    fontSize: 10,
+    fontSize: 11.5,
+    color: "#64748B",
     fontWeight: "600",
   },
-  deadlineTextNormal: {
-    color: "#64748B",
-  },
-  deadlineTextUrgent: {
+  inlineStatUrgent: {
     color: "#DC2626",
     fontWeight: "700",
   },
-  applicantBadge: {
+  detailAction: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 3.5,
-    backgroundColor: "#FFFFFF",
-    paddingHorizontal: 6.5,
-    paddingVertical: 3,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
+    gap: 3,
+    paddingLeft: 2,
   },
-  applicantText: {
-    fontFamily: FONTS.bodyMedium,
-    fontSize: 10,
-    color: "#64748B",
-    fontWeight: "600",
+  detailActionText: {
+    fontFamily: FONTS.bodyBold,
+    fontSize: 11.5,
+    fontWeight: "700",
+    color: "#2563EB",
   },
 });

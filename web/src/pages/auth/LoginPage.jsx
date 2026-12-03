@@ -54,8 +54,23 @@ export function LoginPage() {
         navigate("/dashboard");
       }
     } catch (err) {
+      const detail = err.response?.data?.detail;
+      if (
+        err.response?.status === 403 &&
+        typeof detail === "object" &&
+        detail?.code === "EMAIL_NOT_VERIFIED"
+      ) {
+        const msg =
+          detail.message ||
+          "Akun belum diverifikasi. Silakan cek email Anda untuk kode OTP.";
+        setError(msg);
+        addToast(msg, "warning");
+        return;
+      }
+
+      const detailMsg = typeof detail === "string" ? detail : detail?.message;
       const msg =
-        err.response?.data?.detail ||
+        detailMsg ||
         (err.message === "Network Error" || !err.response
           ? "Gagal terhubung ke backend (Network Error). Pastikan server backend aktif di port 8000."
           : "Email atau password salah.");

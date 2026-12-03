@@ -399,6 +399,36 @@ export function HomeScreen({ navigation }) {
         <View style={[styles.content, responsiveContainerStyle]}>
           {/* 1. Apple Frosted Executive Unified Hero Card (Identity + Finance Island) */}
           <View style={styles.appleGlassHeroCard}>
+            <Svg
+              style={StyleSheet.absoluteFill}
+              width="100%"
+              height="100%"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              pointerEvents="none"
+            >
+              <Defs>
+                <LinearGradient
+                  id="homeHeroCardGrad"
+                  x1="100"
+                  y1="0"
+                  x2="0"
+                  y2="100"
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <Stop offset="0%" stopColor="#E6F0FF" />
+                  <Stop offset="45%" stopColor="#F4F8FF" />
+                  <Stop offset="100%" stopColor="#FFFFFF" />
+                </LinearGradient>
+              </Defs>
+              <Rect
+                x="0"
+                y="0"
+                width="100"
+                height="100"
+                fill="url(#homeHeroCardGrad)"
+              />
+            </Svg>
             {/* Top Identity & Notification Row */}
             <View style={styles.heroCardHeaderRow}>
               <TouchableOpacity
@@ -1081,21 +1111,21 @@ const styles = StyleSheet.create({
 
   // Apple Frosted Executive Unified Hero Card (Identity + Finance Island)
   appleGlassHeroCard: {
-    backgroundColor:
-      Platform.OS === "android" ? "#FFFFFF" : "rgba(255, 255, 255, 0.94)",
+    backgroundColor: "#FFFFFF",
     borderRadius: 22,
     padding: 16,
+    overflow: "hidden",
     borderWidth: 1,
     borderColor:
       Platform.OS === "android"
-        ? "rgba(226, 232, 240, 0.95)"
+        ? "rgba(219, 234, 254, 0.95)"
         : "rgba(255, 255, 255, 0.95)",
     marginBottom: 12,
     shadowColor: "#0F172A",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.05,
     shadowRadius: 12,
-    elevation: Platform.OS === "android" ? 0 : 3,
+    elevation: Platform.OS === "android" ? 1 : 3,
   },
   heroCardHeaderRow: {
     flexDirection: "row",

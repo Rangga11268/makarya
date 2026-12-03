@@ -171,7 +171,7 @@ export function VerificationScreen({ route, navigation }) {
             ))}
           </View>
 
-          {/* Test Code Tip */}
+          {/* Email Check Tip */}
           <View style={styles.infoCallout}>
             <Info
               size={16}
@@ -179,9 +179,9 @@ export function VerificationScreen({ route, navigation }) {
               style={styles.infoIcon}
             />
             <Text style={styles.infoText}>
-              Uji Coba Cepat: Gunakan kode verifikasi default{" "}
-              <Text style={styles.boldText}>123456</Text> untuk langsung
-              mengaktifkan akun.
+              Periksa kotak masuk atau folder Spam pada email Anda (termasuk
+              email kampus <Text style={styles.boldText}>.ac.id</Text>). Kode
+              berlaku selama 10 menit.
             </Text>
           </View>
 

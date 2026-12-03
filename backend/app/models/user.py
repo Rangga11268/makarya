@@ -22,6 +22,8 @@ class User(Base):
     role = Column(SqlEnum(UserRole, name="user_role_enum"), nullable=False)
     is_verified = Column(Boolean, default=False, nullable=False)
     is_active = Column(Boolean, default=True, nullable=False)
+    otp_code = Column(String(10), nullable=True)
+    otp_expires_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True),server_default=func.now(), onupdate=func.now())
 

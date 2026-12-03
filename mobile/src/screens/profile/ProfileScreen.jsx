@@ -257,13 +257,15 @@ export function ProfileScreen({ navigation }) {
   const [loadingCerts, setLoadingCerts] = useState(false);
 
   const fetchCertificates = async () => {
-    if (!isMahasiswa) return;
+    if (!isMahasiswa || !user?.id) return;
     try {
       setLoadingCerts(true);
       const res = await certificateApi.getMy();
       setCertificates(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
-      console.error("Gagal memuat sertifikat mobile:", err);
+      if (err?.response?.status !== 401) {
+        console.error("Gagal memuat sertifikat mobile:", err);
+      }
     } finally {
       setLoadingCerts(false);
     }
@@ -296,7 +298,9 @@ export function ProfileScreen({ navigation }) {
       const res = await ratingApi.getByUser(userId);
       setUserReviews(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
-      console.error("Gagal memuat ulasan pengguna mobile:", err);
+      if (err?.response?.status !== 401) {
+        console.error("Gagal memuat ulasan pengguna mobile:", err);
+      }
     } finally {
       setLoadingReviews(false);
     }
@@ -304,6 +308,8 @@ export function ProfileScreen({ navigation }) {
 
   // Sinkronisasi data awal dari database saat mount
   useEffect(() => {
+    if (!user?.id) return;
+
     authApi
       .getMe()
       .then((res) => {
