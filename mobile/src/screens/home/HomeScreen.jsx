@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect } from "@react-navigation/native";
-import Svg, { Path, Defs, LinearGradient, Stop, Rect } from "react-native-svg";
+import Svg, { Path, Defs, LinearGradient, RadialGradient, Stop, Rect } from "react-native-svg";
 import { COLORS, SHADOWS } from "../../theme/colors";
 import { FONTS } from "../../theme/fonts";
 import { TalentBentoCard } from "../../components/features/TalentBentoCard";
@@ -399,36 +399,41 @@ export function HomeScreen({ navigation }) {
         <View style={[styles.content, responsiveContainerStyle]}>
           {/* 1. Apple Frosted Executive Unified Hero Card (Identity + Finance Island) */}
           <View style={styles.appleGlassHeroCard}>
-            <Svg
-              style={StyleSheet.absoluteFill}
-              width="100%"
-              height="100%"
-              viewBox="0 0 100 100"
-              preserveAspectRatio="none"
-              pointerEvents="none"
-            >
-              <Defs>
-                <LinearGradient
-                  id="homeHeroCardGrad"
-                  x1="100"
-                  y1="0"
-                  x2="0"
-                  y2="100"
-                  gradientUnits="userSpaceOnUse"
-                >
-                  <Stop offset="0%" stopColor="#E6F0FF" />
-                  <Stop offset="45%" stopColor="#F4F8FF" />
-                  <Stop offset="100%" stopColor="#FFFFFF" />
-                </LinearGradient>
-              </Defs>
-              <Rect
-                x="0"
-                y="0"
-                width="100"
-                height="100"
-                fill="url(#homeHeroCardGrad)"
-              />
-            </Svg>
+            <View style={StyleSheet.absoluteFill} pointerEvents="none">
+              <Svg
+                width="100%"
+                height="100%"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+              >
+                <Defs>
+                  <LinearGradient
+                    id="homeHeroBase"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="100"
+                    gradientUnits="userSpaceOnUse"
+                  >
+                    <Stop offset="0%" stopColor="#F8FBFF" />
+                    <Stop offset="100%" stopColor="#FFFFFF" />
+                  </LinearGradient>
+                  <RadialGradient
+                    id="homeHeroGlow"
+                    cx="92"
+                    cy="8"
+                    r="78"
+                    gradientUnits="userSpaceOnUse"
+                  >
+                    <Stop offset="0%" stopColor="#DBEAFE" stopOpacity="0.95" />
+                    <Stop offset="45%" stopColor="#EFF6FF" stopOpacity="0.6" />
+                    <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+                  </RadialGradient>
+                </Defs>
+                <Rect x="0" y="0" width="100" height="100" fill="url(#homeHeroBase)" />
+                <Rect x="0" y="0" width="100" height="100" fill="url(#homeHeroGlow)" />
+              </Svg>
+            </View>
             {/* Top Identity & Notification Row */}
             <View style={styles.heroCardHeaderRow}>
               <TouchableOpacity
