@@ -22,6 +22,7 @@ import { initiateGoogleSignIn } from "../../services/googleAuth";
 import { Mail, Lock, Eye, EyeOff, ArrowLeft, Check } from "lucide-react-native";
 import Svg, { Defs, RadialGradient, Stop, Rect } from "react-native-svg";
 import { PebbleButton } from "../../components/ui/PebbleButton";
+import { AuthHeaderBackdrop } from "../../components/ui/AuthHeaderBackdrop";
 import { GoogleIcon } from "../../components/icons/GoogleIcon";
 
 import { useResponsiveLayout } from "../../hooks/useResponsiveLayout";
@@ -159,11 +160,7 @@ export function LoginScreen({ navigation }) {
         barStyle="light-content"
       />
 
-      {/* Deep Midnight Navy Brand Header Backdrop with subtle architectural arcs */}
-      <View style={styles.heroBackdrop} pointerEvents="none">
-        <View style={styles.heroArcOuter} />
-        <View style={styles.heroArcInner} />
-      </View>
+      <AuthHeaderBackdrop />
 
       <View
         style={[
@@ -376,38 +373,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#F1F5F9",
-  },
-  heroBackdrop: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 270,
-    backgroundColor: "#091424",
-    borderBottomLeftRadius: 32,
-    borderBottomRightRadius: 32,
-    overflow: "hidden",
-  },
-  heroArcOuter: {
-    position: "absolute",
-    top: -65,
-    right: -45,
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    borderWidth: 1,
-    borderColor: "rgba(59, 130, 246, 0.22)",
-    backgroundColor: "rgba(37, 99, 235, 0.08)",
-  },
-  heroArcInner: {
-    position: "absolute",
-    top: -25,
-    right: -5,
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    borderWidth: 1,
-    borderColor: "rgba(96, 165, 250, 0.2)",
   },
   safeArea: {
     flex: 1,
