@@ -197,6 +197,55 @@ export function ProfileScreen({ navigation }) {
     }
   };
 
+  const [isUploadingKtm, setIsUploadingKtm] = useState(false);
+
+  const handlePickKtm = async () => {
+    try {
+      const { status } =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== "granted") {
+        showToast("Izin akses galeri diperlukan untuk mengunggah KTM", "error");
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [16, 10],
+        quality: 0.6,
+        base64: true,
+      });
+
+      if (!result.canceled && result.assets && result.assets[0]) {
+        setIsUploadingKtm(true);
+        const asset = result.assets[0];
+        const base64Data = asset.base64
+          ? `data:image/jpeg;base64,${asset.base64}`
+          : asset.uri;
+
+        const res = await authApi.submitKtm({ url_ktm: base64Data });
+        if (res?.data) {
+          updateUser({
+            url_ktm: res.data.url_ktm,
+            ktm_status: res.data.ktm_status,
+            ktm_reject_reason: null,
+          });
+          showToast(
+            "Foto KTM berhasil diunggah dan menunggu verifikasi Admin.",
+            "success",
+          );
+        }
+      }
+    } catch (err) {
+      showToast(
+        err.response?.data?.detail || "Gagal mengunggah foto KTM.",
+        "error",
+      );
+    } finally {
+      setIsUploadingKtm(false);
+    }
+  };
+
   const handleSelectBannerPreset = async (presetUrl) => {
     try {
       setIsUploadingBanner(true);
@@ -980,6 +1029,36 @@ export function ProfileScreen({ navigation }) {
         {/* 6. Profile Hub Menu (Navigasi Ringkas ke Halaman Terkait) */}
         <View style={styles.sectionBox}>
           <Text style={styles.sectionTitle}>Layanan & Pengaturan</Text>
+
+          {isMahasiswa && (
+            <TouchableOpacity
+              style={styles.menuRowItem}
+              activeOpacity={0.7}
+              disabled={isUploadingKtm}
+              onPress={handlePickKtm}
+            >
+              <View style={styles.menuIconWrap}>
+                <ShieldCheck size={16} color={COLORS.brandIndigo} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.menuItemTitle}>
+                  {isUploadingKtm
+                    ? "Mengunggah Foto KTM..."
+                    : "Verifikasi KTM Mahasiswa"}
+                </Text>
+                <Text style={styles.settingSubText} numberOfLines={2}>
+                  {user?.ktm_status === "VERIFIED"
+                    ? "Terverifikasi resmi oleh Admin Makarya"
+                    : user?.ktm_status === "PENDING"
+                      ? "Menunggu tinjauan Admin (Ketuk untuk ganti foto)"
+                      : user?.ktm_status === "REJECTED"
+                        ? `Ditolak: ${user?.ktm_reject_reason || "Silakan unggah ulang KTM"}`
+                        : "Belum diunggah — ketuk untuk unggah foto KTM"}
+                </Text>
+              </View>
+              <ChevronRight size={15} color={COLORS.textMuted} />
+            </TouchableOpacity>
+          )}
 
           {isMahasiswa && (
             <TouchableOpacity

@@ -34,6 +34,14 @@ export function LoginPage() {
   const [forgotLoading, setForgotLoading] = useState(false);
   const [forgotError, setForgotError] = useState(null);
 
+  // Email OTP Verification Modal States (when login returns EMAIL_NOT_VERIFIED)
+  const [otpModalOpen, setOtpModalOpen] = useState(false);
+  const [otpTargetEmail, setOtpTargetEmail] = useState("");
+  const [otpCodeInput, setOtpCodeInput] = useState("");
+  const [otpLoading, setOtpLoading] = useState(false);
+  const [otpResending, setOtpResending] = useState(false);
+  const [otpError, setOtpError] = useState(null);
+
   const { setAuth } = useAuthStore();
   const { addToast } = useToastStore();
   const navigate = useNavigate();
@@ -62,8 +70,11 @@ export function LoginPage() {
       ) {
         const msg =
           detail.message ||
-          "Akun belum diverifikasi. Silakan cek email Anda untuk kode OTP.";
-        setError(msg);
+          "Akun belum diverifikasi. Silakan masukkan kode OTP yang dikirim ke email Anda.";
+        setOtpTargetEmail(detail.email || email.trim());
+        setOtpCodeInput("");
+        setOtpError(null);
+        setOtpModalOpen(true);
         addToast(msg, "warning");
         return;
       }
@@ -177,6 +188,48 @@ export function LoginPage() {
       );
     } finally {
       setForgotLoading(false);
+    }
+  };
+
+  const handleVerifyLoginOtp = async (e) => {
+    e.preventDefault();
+    if (!otpCodeInput.trim() || otpCodeInput.trim().length !== 6) {
+      setOtpError("Masukkan 6 digit kode OTP dengan lengkap.");
+      return;
+    }
+    try {
+      setOtpLoading(true);
+      setOtpError(null);
+      const res = await authApi.verifyOtp({
+        email: otpTargetEmail,
+        otp_code: otpCodeInput.trim(),
+      });
+      setAuth(res.data);
+      setOtpModalOpen(false);
+      addToast("Email berhasil diverifikasi! Selamat datang.", "success");
+      navigate(res.data.role === "ADMIN" ? "/admin" : "/dashboard");
+    } catch (err) {
+      setOtpError(
+        err.response?.data?.detail ||
+          "Kode OTP tidak valid atau telah kedaluwarsa.",
+      );
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
+  const handleResendLoginOtp = async () => {
+    try {
+      setOtpResending(true);
+      setOtpError(null);
+      await authApi.resendOtp({ email: otpTargetEmail });
+      addToast("Kode OTP baru telah dikirim ke email Anda.", "info");
+    } catch (err) {
+      setOtpError(
+        err.response?.data?.detail || "Gagal mengirim ulang kode OTP.",
+      );
+    } finally {
+      setOtpResending(false);
     }
   };
 
@@ -542,6 +595,63 @@ export function LoginPage() {
               </form>
             )}
           </div>
+        </Modal>
+      )}
+
+      {otpModalOpen && (
+        <Modal
+          isOpen={otpModalOpen}
+          onClose={() => {
+            setOtpModalOpen(false);
+            setOtpError(null);
+          }}
+          title="Verifikasi Email Akun"
+        >
+          <form onSubmit={handleVerifyLoginOtp} className="space-y-4 p-1">
+            {otpError && (
+              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs">
+                {otpError}
+              </div>
+            )}
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Masukkan 6 digit kode OTP yang telah dikirim ke{" "}
+              <b className="text-slate-900">{otpTargetEmail}</b> (cek kotak masuk
+              atau folder Spam).
+            </p>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Kode OTP (6 Digit)
+              </label>
+              <input
+                type="text"
+                required
+                maxLength={6}
+                value={otpCodeInput}
+                onChange={(e) =>
+                  setOtpCodeInput(e.target.value.replace(/[^0-9]/g, ""))
+                }
+                placeholder="000000"
+                className="w-full min-h-[44px] px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-center font-mono text-base tracking-[0.35em] text-slate-900 focus:outline-none focus:border-cyan-500"
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <button
+                type="submit"
+                disabled={otpLoading}
+                className="w-full min-h-[44px] py-3 px-6 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-full shadow-sm active:scale-[0.98] transition-all disabled:opacity-50"
+              >
+                {otpLoading ? "Memverifikasi..." : "Verifikasi & Masuk"}
+              </button>
+              <button
+                type="button"
+                disabled={otpResending}
+                onClick={handleResendLoginOtp}
+                className="w-full min-h-[40px] py-2 px-4 text-xs font-semibold text-cyan-700 hover:text-cyan-800 hover:bg-cyan-50 rounded-full transition-colors disabled:opacity-50"
+              >
+                {otpResending ? "Mengirim ulang..." : "Kirim Ulang Kode OTP"}
+              </button>
+            </div>
+          </form>
         </Modal>
       )}
     </div>

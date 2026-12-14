@@ -107,3 +107,12 @@ class ProfileUpdateRequest(BaseModel):
     url_ttd: Optional[str] = None
     signature_url: Optional[str] = None
     banner_url: Optional[str] = None
+
+
+class KtmSubmitRequest(BaseModel):
+    url_ktm: str = Field(..., min_length=5)
+
+
+class KtmReviewRequest(BaseModel):
+    action: str = Field(..., pattern="^(APPROVE|REJECT)$")
+    reason: Optional[str] = None

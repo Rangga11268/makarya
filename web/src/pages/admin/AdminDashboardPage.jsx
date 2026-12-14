@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { projectApi, disputeApi } from "../../api";
+import { authApi, projectApi, disputeApi } from "../../api";
 import { useToastStore } from "../../store/toastStore";
 import { Card } from "../../components/ui/Card";
 import { Badge } from "../../components/ui/Badge";
@@ -208,12 +208,30 @@ export function AdminDashboardPage() {
   const loadAdminData = async () => {
     try {
       setLoading(true);
-      const [disputeRes, projectRes] = await Promise.all([
+      const [disputeRes, projectRes, ktmRes] = await Promise.all([
         disputeApi.getAll().catch(() => ({ data: [] })),
         projectApi.browse({ limit: 20 }).catch(() => ({ data: [] })),
+        authApi.getKtmRequests().catch(() => ({ data: [] })),
       ]);
       setDisputes(disputeRes.data);
       setProjects(projectRes.data);
+      if (Array.isArray(ktmRes.data) && ktmRes.data.length > 0) {
+        const mapped = ktmRes.data.map((item) => ({
+          id: item.user_id,
+          isRealApi: true,
+          name: item.nama_lengkap,
+          email: item.email,
+          nim: item.nim || "-",
+          prodi: item.prodi || "Sistem Informasi",
+          campus: item.email?.split("@")[1] || "Kampus Terakreditasi",
+          url_ktm: item.url_ktm,
+          status: item.ktm_status || "PENDING",
+        }));
+        setStudents((prev) => {
+          const realIds = new Set(mapped.map((m) => m.id));
+          return [...mapped, ...prev.filter((p) => !realIds.has(p.id))];
+        });
+      }
     } finally {
       setLoading(false);
     }
@@ -223,7 +241,19 @@ export function AdminDashboardPage() {
     loadAdminData();
   }, []);
 
-  const handleVerifyStudent = (id) => {
+  const handleVerifyStudent = async (id) => {
+    const target = students.find((s) => s.id === id);
+    if (target?.isRealApi) {
+      try {
+        await authApi.reviewKtmRequest(id, { action: "APPROVE" });
+      } catch (err) {
+        addToast(
+          err.response?.data?.detail || "Gagal memverifikasi KTM mahasiswa.",
+          "danger",
+        );
+        return;
+      }
+    }
     setStudents(
       students.map((s) => (s.id === id ? { ...s, status: "VERIFIED" } : s)),
     );
@@ -233,7 +263,22 @@ export function AdminDashboardPage() {
     );
   };
 
-  const handleRejectStudent = (id) => {
+  const handleRejectStudent = async (id) => {
+    const target = students.find((s) => s.id === id);
+    if (target?.isRealApi) {
+      try {
+        await authApi.reviewKtmRequest(id, {
+          action: "REJECT",
+          reason: "Foto KTM tidak terbaca atau tidak sesuai data.",
+        });
+      } catch (err) {
+        addToast(
+          err.response?.data?.detail || "Gagal menolak KTM mahasiswa.",
+          "danger",
+        );
+        return;
+      }
+    }
     setStudents(
       students.map((s) => (s.id === id ? { ...s, status: "REJECTED" } : s)),
     );

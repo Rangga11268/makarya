@@ -12,6 +12,8 @@ class ProfileMhs(Base):
     nama_lengkap = Column(String(100), nullable=False)
     nim = Column(String(20), unique=True, nullable=True)
     url_ktm = Column(Text, nullable=True)
+    ktm_status = Column(String(20), default="UNVERIFIED", nullable=False)
+    ktm_reject_reason = Column(Text, nullable=True)
     url_foto = Column(Text, nullable=True)
     url_portofolio = Column(Text, nullable=True)
     banner_url = Column(Text, nullable=True)

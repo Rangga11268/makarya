@@ -213,9 +213,12 @@ export function Footer() {
                 </span>
               </li>
               <li>
-                <span className="hover:text-cyan-400 cursor-pointer transition-all inline-block hover:translate-x-0.5">
+                <Link
+                  to="/help"
+                  className="hover:text-cyan-400 transition-all inline-block hover:translate-x-0.5"
+                >
                   Pusat Bantuan & Kontak
-                </span>
+                </Link>
               </li>
               <li>
                 <Link

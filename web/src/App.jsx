@@ -34,6 +34,7 @@ import { TalentsDirectoryPage } from "./pages/talents/TalentsDirectoryPage";
 import { TalentDetailPage } from "./pages/talents/TalentDetailPage";
 import { ChatPage } from "./pages/chat/ChatPage";
 import { VerifyCertificatePage } from "./pages/certificates/VerifyCertificatePage";
+import { HelpPage } from "./pages/help/HelpPage";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -114,6 +115,7 @@ export default function App() {
             path="/certificates/verify/:credentialId"
             element={<VerifyCertificatePage />}
           />
+          <Route path="/help" element={<HelpPage />} />
 
           {/* Guest Explore Access */}
           {!isAuthenticated && (
@@ -122,6 +124,7 @@ export default function App() {
               <Route path="/projects/:id" element={<ProjectDetailPage />} />
               <Route path="/talents" element={<TalentsDirectoryPage />} />
               <Route path="/talents/:id" element={<TalentDetailPage />} />
+            <Route path="/help" element={<HelpPage />} />
             </>
           )}
         </Route>
@@ -146,6 +149,7 @@ export default function App() {
             <Route path="/projects/:id" element={<ProjectDetailPage />} />
             <Route path="/talents" element={<TalentsDirectoryPage />} />
             <Route path="/talents/:id" element={<TalentDetailPage />} />
+            <Route path="/help" element={<HelpPage />} />
 
             {/* UMKM Exclusive */}
             <Route element={<ProtectedRoute allowedRoles={["UMKM"]} />}>

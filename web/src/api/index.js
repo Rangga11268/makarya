@@ -11,6 +11,9 @@ export const authApi = {
   googleAuth: (data) => api.post("/auth/google", data),
   getMe: () => api.get("/auth/me"),
   updateProfile: (data) => api.patch("/auth/profile", data),
+  getKtmRequests: () => api.get("/auth/admin/ktm-requests"),
+  reviewKtmRequest: (userId, data) =>
+    api.post(`/auth/admin/ktm-requests/${userId}/review`, data),
 };
 
 export const projectApi = {

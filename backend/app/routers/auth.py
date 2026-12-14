@@ -38,6 +38,8 @@ from app.schemas.auth import (
     ResetPasswordRequest,
     GoogleAuthRequest,
     ProfileUpdateRequest,
+    KtmSubmitRequest,
+    KtmReviewRequest,
 )
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -362,6 +364,9 @@ def get_my_profile(
                 "semester": 6,
                 "bio": mhs.bio or "",
                 "url_foto": mhs.url_foto or None,
+                "url_ktm": mhs.url_ktm or None,
+                "ktm_status": mhs.ktm_status or "UNVERIFIED",
+                "ktm_reject_reason": mhs.ktm_reject_reason or None,
                 "banner_url": mhs.banner_url or None,
                 "url_portofolio": mhs.url_portofolio,
                 "github_url": portfolio_links.get("github") or "",
@@ -691,3 +696,95 @@ def google_auth(body: GoogleAuthRequest, db: Session = Depends(get_db)):
         role=user.role,
         is_verified=True,
     )
+
+
+@router.post("/me/ktm")
+def submit_my_ktm(
+    body: KtmSubmitRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Mahasiswa mengunggah foto/tautan KTM untuk ditinjau Admin."""
+    if current_user.role != UserRole.MHS:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Hanya akun Mahasiswa yang dapat mengunggah KTM.",
+        )
+    mhs = db.query(ProfileMhs).filter(ProfileMhs.user_id == current_user.id).first()
+    if not mhs:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profil mahasiswa tidak ditemukan.")
+
+    mhs.url_ktm = body.url_ktm.strip()
+    mhs.ktm_status = "PENDING"
+    mhs.ktm_reject_reason = None
+    db.commit()
+    db.refresh(mhs)
+    return {
+        "message": "KTM berhasil diunggah dan menunggu verifikasi Admin.",
+        "url_ktm": mhs.url_ktm,
+        "ktm_status": mhs.ktm_status,
+    }
+
+
+@router.get("/admin/ktm-requests")
+def list_ktm_requests(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Daftar pengajuan verifikasi KTM mahasiswa untuk Admin."""
+    if current_user.role != UserRole.ADMIN:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Akses khusus Admin.")
+
+    rows = (
+        db.query(User, ProfileMhs)
+        .join(ProfileMhs, ProfileMhs.user_id == User.id)
+        .filter(ProfileMhs.url_ktm.isnot(None))
+        .all()
+    )
+    order = {"PENDING": 0, "REJECTED": 1, "VERIFIED": 2, "UNVERIFIED": 3}
+    items = []
+    for u, m in rows:
+        prodi_name = m.prodi.nama_prodi if m.prodi else "Sistem Informasi"
+        items.append({
+            "user_id": str(u.id),
+            "nama_lengkap": m.nama_lengkap,
+            "email": u.email,
+            "nim": m.nim or "-",
+            "prodi": prodi_name,
+            "url_ktm": m.url_ktm,
+            "ktm_status": m.ktm_status or "UNVERIFIED",
+            "ktm_reject_reason": m.ktm_reject_reason,
+        })
+    items.sort(key=lambda x: order.get(x["ktm_status"], 9))
+    return items
+
+
+@router.post("/admin/ktm-requests/{user_id}/review")
+def review_ktm_request(
+    user_id: str,
+    body: KtmReviewRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Admin menyetujui atau menolak verifikasi KTM mahasiswa."""
+    if current_user.role != UserRole.ADMIN:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Akses khusus Admin.")
+
+    mhs = db.query(ProfileMhs).filter(ProfileMhs.user_id == user_id).first()
+    if not mhs:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profil mahasiswa tidak ditemukan.")
+
+    if body.action == "APPROVE":
+        mhs.ktm_status = "VERIFIED"
+        mhs.ktm_reject_reason = None
+    else:
+        mhs.ktm_status = "REJECTED"
+        mhs.ktm_reject_reason = (body.reason or "Foto KTM tidak terbaca atau tidak sesuai data.").strip()
+
+    db.commit()
+    db.refresh(mhs)
+    return {
+        "user_id": str(mhs.user_id),
+        "ktm_status": mhs.ktm_status,
+        "ktm_reject_reason": mhs.ktm_reject_reason,
+    }
