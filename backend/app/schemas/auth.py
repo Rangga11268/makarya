@@ -74,7 +74,8 @@ class ResetPasswordRequest(BaseModel):
 
 # Schema untuk Otentikasi Google OAuth
 class GoogleAuthRequest(BaseModel):
-    email: EmailStr
+    access_token: str = Field(..., min_length=10)
+    email: Optional[EmailStr] = None
     name: Optional[str] = None
     google_id: Optional[str] = None
     photo_url: Optional[str] = None

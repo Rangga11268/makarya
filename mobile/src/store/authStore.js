@@ -142,8 +142,15 @@ export const useAuthStore = create((set, get) => ({
   },
 
   // Google OAuth (Bypass OTP verification karena akun Google sudah terverifikasi)
-  loginWithGoogle: async ({ email, name, photo_url, role = "UMKM" }) => {
+  loginWithGoogle: async ({
+    access_token: googleAccessToken,
+    email,
+    name,
+    photo_url,
+    role = "UMKM",
+  }) => {
     const res = await authApi.googleAuth({
+      access_token: googleAccessToken,
       email,
       name,
       photo_url,

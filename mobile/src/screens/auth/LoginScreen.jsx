@@ -146,6 +146,7 @@ export function LoginScreen({ navigation }) {
       const targetRole = isCampusEmail ? "MHS" : "UMKM";
 
       await loginWithGoogle({
+        access_token: googleUser.access_token,
         email: googleUser.email,
         name: googleUser.name,
         photo_url: googleUser.photo_url || googleUser.avatarUrl,

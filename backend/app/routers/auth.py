@@ -1,6 +1,8 @@
 import json
 import re
 import secrets
+import urllib.error
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy import func
@@ -316,8 +318,6 @@ def get_my_profile(
                 for ms in mhs.skills:
                     if ms.skill and ms.skill.nama_skill:
                         skills_list.append(ms.skill.nama_skill)
-            if not skills_list:
-                skills_list = ["UI/UX Design", "Figma", "React Native", "FastAPI"]
 
             # Hitung proyek tuntas secara presisi dari rekaman nyata di database (proposal ACCEPTED & project DONE)
             done_proposals = db.query(Proposal).join(Project, Proposal.project_id == Project.id).filter(
@@ -631,37 +631,71 @@ def reset_password(body: ResetPasswordRequest, db: Session = Depends(get_db)):
     return {"message": "Kata sandi berhasil diperbarui. Silakan login kembali."}
 
 
+def _verify_google_access_token(access_token: str) -> dict:
+    """Verify Google OAuth access_token directly against Google UserInfo API."""
+    req = urllib.request.Request(
+        "https://www.googleapis.com/oauth2/v3/userinfo",
+        headers={"Authorization": f"Bearer {access_token}"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            if resp.status != 200:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Token Google tidak valid.",
+                )
+            info = json.loads(resp.read().decode("utf-8"))
+    except HTTPException:
+        raise
+    except (urllib.error.URLError, ValueError):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Gagal memverifikasi token Google.",
+        )
+
+    if not info.get("email") or info.get("email_verified") is not True:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Email Google belum terverifikasi atau tidak ditemukan.",
+        )
+    return info
+
+
 @router.post("/google", response_model=TokenResponse)
 def google_auth(body: GoogleAuthRequest, db: Session = Depends(get_db)):
     """
     Otentikasi Google OAuth (Login / Register otomatis).
-    Akun Google langsung berstatus terverifikasi (is_verified=True) tanpa perlu OTP manual.
+    Memverifikasi access_token langsung ke Google UserInfo API.
     """
-    user = db.query(User).filter(User.email == body.email).first()
+    google_info = _verify_google_access_token(body.access_token)
+    verified_email = google_info["email"].strip()
+    verified_name = google_info.get("name") or body.name or verified_email.split("@")[0]
+    verified_photo = google_info.get("picture") or body.photo_url
+
+    user = db.query(User).filter(User.email == verified_email).first()
     if not user:
         target_role = body.role or UserRole.UMKM
         if target_role == UserRole.MHS:
-            clean_email = (body.email or "").strip().lower()
+            clean_email = verified_email.lower()
             if not (clean_email.endswith(".ac.id") or clean_email.endswith(".edu")):
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="Pendaftaran Mahasiswa wajib menggunakan email kampus resmi (.ac.id atau .edu).",
                 )
         user = User(
-            email=body.email,
-            password_hash=hash_password("google_oauth_authorized_secret"),
+            email=verified_email,
+            password_hash=hash_password(secrets.token_urlsafe(32)),
             role=target_role,
-            is_verified=True,  # Google accounts are pre-verified
+            is_verified=True,
             is_active=True,
         )
         db.add(user)
         db.flush()
 
-        raw_name = body.name or body.email.split("@")[0]
         # Bersihkan akhiran seperti (Google), [Google], dsb.
-        clean_name = re.sub(r"\s*[\(\[]google[\)\]]", "", raw_name, flags=re.IGNORECASE).strip()
+        clean_name = re.sub(r"\s*[\(\[]google[\)\]]", "", verified_name, flags=re.IGNORECASE).strip()
         if not clean_name:
-            clean_name = body.email.split("@")[0].replace(".", " ").replace("_", " ").title()
+            clean_name = verified_email.split("@")[0].replace(".", " ").replace("_", " ").title()
 
         if target_role == UserRole.UMKM:
             profile_u = ProfileUmkm(
@@ -669,14 +703,14 @@ def google_auth(body: GoogleAuthRequest, db: Session = Depends(get_db)):
                 nama_usaha=clean_name,
                 bidang_industri="Bisnis & Usaha",
                 kota=None,
-                url_foto_usaha=body.photo_url,
+                url_foto_usaha=verified_photo,
             )
             db.add(profile_u)
         else:
             profile_m = ProfileMhs(
                 user_id=user.id,
                 nama_lengkap=clean_name,
-                url_foto=body.photo_url,
+                url_foto=verified_photo,
             )
             db.add(profile_m)
 
@@ -684,6 +718,11 @@ def google_auth(body: GoogleAuthRequest, db: Session = Depends(get_db)):
         db.add(wallet)
         db.commit()
         db.refresh(user)
+    elif not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Akun sedang dinonaktifkan.",
+        )
 
     access_token = create_access_token(subject=user.id, role=user.role.value)
     refresh_token = create_refresh_token(subject=user.id)
@@ -694,7 +733,7 @@ def google_auth(body: GoogleAuthRequest, db: Session = Depends(get_db)):
         user_id=user.id,
         email=user.email,
         role=user.role,
-        is_verified=True,
+        is_verified=user.is_verified,
     )
 
 

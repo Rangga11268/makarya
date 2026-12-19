@@ -124,6 +124,7 @@ export function RegisterScreen({ route, navigation }) {
       }
 
       await loginWithGoogle({
+        access_token: googleUser.access_token,
         email: googleUser.email,
         name: fullName.trim() || namaUsaha.trim() || googleUser.name,
         photo_url: googleUser.photo_url || googleUser.avatarUrl,

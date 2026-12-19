@@ -342,6 +342,12 @@ def withdraw_balance(
     """
     Penarikan Saldo Aktif ke Rekening Bank (Mahasiswa / UMKM).
     """
+    if not current_user.is_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Verifikasi email Anda terlebih dahulu sebelum melakukan penarikan saldo.",
+        )
+
     wallet = (
         db.query(Wallet)
         .filter(Wallet.user_id == current_user.id)

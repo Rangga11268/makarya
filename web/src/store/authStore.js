@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { authApi } from "../api";
 
 export const useAuthStore = create((set, get) => ({
   user: JSON.parse(localStorage.getItem("makarya_user")) || null,
@@ -33,7 +34,6 @@ export const useAuthStore = create((set, get) => ({
     const token = get().accessToken || localStorage.getItem("makarya_token");
     if (!token) return null;
     try {
-      const { authApi } = await import("../api");
       const res = await authApi.getMe();
       if (res?.data) {
         const currentUser = get().user || {};

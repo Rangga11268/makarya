@@ -154,3 +154,53 @@ def test_ktm_submit_and_admin_review(client):
             db.commit()
         finally:
             db.close()
+
+
+def test_google_auth_requires_valid_token_and_random_password(client, monkeypatch):
+    """Verify /auth/google rejects unverified/fake tokens and sets a non-static password hash."""
+    no_token = client.post("/v1/auth/google", json={"email": "spoof@ui.ac.id"})
+    assert no_token.status_code == 422
+
+    bad_token = client.post(
+        "/v1/auth/google",
+        json={"access_token": "invalid_fake_token_12345", "role": "UMKM"},
+    )
+    assert bad_token.status_code == 401
+
+    unique = uuid.uuid4().hex[:8]
+    google_email = f"google_test_{unique}@ui.ac.id"
+
+    monkeypatch.setattr(
+        "app.routers.auth._verify_google_access_token",
+        lambda token: {
+            "email": google_email,
+            "email_verified": True,
+            "name": "Google Tester",
+            "picture": "https://example.com/avatar.png",
+        },
+    )
+
+    try:
+        ok_res = client.post(
+            "/v1/auth/google",
+            json={"access_token": "mock_valid_google_token_12345", "role": "MHS"},
+        )
+        assert ok_res.status_code == 200
+        assert ok_res.json()["email"] == google_email
+        assert ok_res.json()["is_verified"] is True
+
+        # Static legacy password must NOT work
+        legacy_login = client.post(
+            "/v1/auth/login",
+            json={"email": google_email, "password": "google_oauth_authorized_secret"},
+        )
+        assert legacy_login.status_code == 401
+    finally:
+        db = SessionLocal()
+        try:
+            u = db.query(User).filter(User.email == google_email).first()
+            if u:
+                db.delete(u)
+                db.commit()
+        finally:
+            db.close()

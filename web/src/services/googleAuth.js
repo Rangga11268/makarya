@@ -131,6 +131,7 @@ export async function initiateGoogleWebSignIn({ role = "UMKM" } = {}) {
             }
 
             resolve({
+              access_token: accessToken,
               email: userInfo.email,
               name:
                 userInfo.name ||

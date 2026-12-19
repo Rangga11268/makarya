@@ -177,6 +177,7 @@ export async function initiateGoogleSignIn({ role = "UMKM" } = {}) {
   }
 
   return {
+    access_token: accessToken,
     email: userInfo.email,
     name: userInfo.name || userInfo.given_name || userInfo.email.split("@")[0],
     photo_url:

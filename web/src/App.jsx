@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense, lazy } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -25,16 +25,40 @@ import { ProjectDetailPage } from "./pages/projects/ProjectDetailPage";
 import { CreateProjectPage } from "./pages/projects/CreateProjectPage";
 import { ProposalBoardPage } from "./pages/proposals/ProposalBoardPage";
 import { ApplyProposalPage } from "./pages/proposals/ApplyProposalPage";
-import { PortfolioPage } from "./pages/portfolio/PortfolioPage";
-import { ProfilePage } from "./pages/profile/ProfilePage";
-import { WalletPage } from "./pages/wallet/WalletPage";
-import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
-import { AdminDisputePage } from "./pages/admin/AdminDisputePage";
 import { TalentsDirectoryPage } from "./pages/talents/TalentsDirectoryPage";
 import { TalentDetailPage } from "./pages/talents/TalentDetailPage";
-import { ChatPage } from "./pages/chat/ChatPage";
-import { VerifyCertificatePage } from "./pages/certificates/VerifyCertificatePage";
-import { HelpPage } from "./pages/help/HelpPage";
+
+// Code-split heavy portal, PDF, chat, and admin routes
+const PortfolioPage = lazy(() =>
+  import("./pages/portfolio/PortfolioPage").then((m) => ({ default: m.PortfolioPage })),
+);
+const ProfilePage = lazy(() =>
+  import("./pages/profile/ProfilePage").then((m) => ({ default: m.ProfilePage })),
+);
+const WalletPage = lazy(() =>
+  import("./pages/wallet/WalletPage").then((m) => ({ default: m.WalletPage })),
+);
+const AdminDashboardPage = lazy(() =>
+  import("./pages/admin/AdminDashboardPage").then((m) => ({
+    default: m.AdminDashboardPage,
+  })),
+);
+const AdminDisputePage = lazy(() =>
+  import("./pages/admin/AdminDisputePage").then((m) => ({
+    default: m.AdminDisputePage,
+  })),
+);
+const ChatPage = lazy(() =>
+  import("./pages/chat/ChatPage").then((m) => ({ default: m.ChatPage })),
+);
+const VerifyCertificatePage = lazy(() =>
+  import("./pages/certificates/VerifyCertificatePage").then((m) => ({
+    default: m.VerifyCertificatePage,
+  })),
+);
+const HelpPage = lazy(() =>
+  import("./pages/help/HelpPage").then((m) => ({ default: m.HelpPage })),
+);
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -66,7 +90,14 @@ export default function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
-      <Routes>
+      <Suspense
+        fallback={
+          <div className="min-h-[60vh] flex items-center justify-center text-sm text-slate-500">
+            Memuat halaman...
+          </div>
+        }
+      >
+        <Routes>
         {/* ========================================================= */}
         {/* 1. PUBLIC GUEST ROUTES (Standard Navbar + Footer) */}
         {/* ========================================================= */}
@@ -194,6 +225,7 @@ export default function App() {
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
 
       <ToastContainer />
       <AlertModal />

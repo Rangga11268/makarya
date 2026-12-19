@@ -104,6 +104,7 @@ export function LoginPage() {
       const targetRole = isCampusEmail ? "MHS" : "UMKM";
 
       const res = await authApi.googleAuth({
+        access_token: googleUser.access_token,
         email: googleUser.email,
         name: googleUser.name,
         photo_url: googleUser.photo_url,
